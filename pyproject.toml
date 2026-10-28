@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yamli-everywhere"
+version = "0.1.0"
+description = "System-wide Arabic transliteration and smart keyboard for Windows"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["yamli", "arabic", "transliteration", "arabizi", "ime", "keyboard", "windows"]
+classifiers = [
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Linguistic"
+]
+dependencies = [
+    "pynput>=1.8.0",
+    "pystray>=0.19.5",
+    "Pillow>=10.0.0",
+    "requests>=2.31.0",
+    "pywin32>=306"
+]
+
+[project.gui-scripts]
+yamli-everywhere = "yamli_app:main"
+
+[tool.setuptools]
+py-modules = [
+    "yamli_app",
+    "config",
+    "engine",
+    "hook_manager",
+    "ui_clavier",
+    "ui_overlay",
+    "ui_settings",
+    "ui_tray"
+]
