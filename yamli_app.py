@@ -23,29 +23,24 @@ from ui_tray import TrayManager
 
 class YamliApplication:
     def __init__(self):
-        self.root = tk.Tk()
-        self.root.withdraw()  # Main root is hidden, acts as event manager
-
         # 1. Initialize Transliteration Engine
         self.engine = YamliEngine()
-
-        # 2. Initialize UI Overlays
         self.current_theme = config.get("theme", "dark")
-        self.overlay = CandidateOverlay(self.root, theme=self.current_theme)
-        self.toast = HudToast(self.root)
 
-        # 3. Initialize Settings Dialog
-        self.settings_dialog = SettingsDialog(self.root, on_settings_saved=self._on_settings_saved)
+        # 2. Launch background Tkinter thread for overlay and HUD toasts
+        self._tk_ready = threading.Event()
+        self.tk_thread = threading.Thread(target=self._run_tk_thread, daemon=True)
+        self.tk_thread.start()
+        self._tk_ready.wait()
 
-        # 4. Initialize Clavier Arabe Window
+        # 3. Initialize Clavier Arabe Window (WebView2 based on exact yamli_UI_v2.html)
         self.clavier = ClavierArabeWindow(
-            self.root,
-            self.engine,
-            on_open_settings_callback=self._open_settings_safe,
+            engine=self.engine,
+            on_settings_saved_callback=self._on_settings_saved,
             on_theme_changed_callback=self._on_theme_changed
         )
 
-        # 5. Initialize Global Keyboard Hook
+        # 4. Initialize Global Keyboard Hook
         self.hook = HookManager(
             engine=self.engine,
             overlay=self.overlay,
@@ -55,7 +50,7 @@ class YamliApplication:
             clavier_window_getter=self.clavier.get_hwnd
         )
 
-        # 6. Initialize System Tray Manager
+        # 5. Initialize System Tray Manager
         self.tray = TrayManager(
             on_toggle_active=self._on_tray_toggle,
             on_open_clavier=self._open_clavier_safe,
@@ -63,6 +58,15 @@ class YamliApplication:
             on_toggle_theme=self._toggle_theme,
             on_quit=self.quit
         )
+
+    def _run_tk_thread(self):
+        self.root = tk.Tk()
+        self.root.withdraw()
+        self.overlay = CandidateOverlay(self.root, theme=self.current_theme)
+        self.toast = HudToast(self.root)
+        self.settings_dialog = SettingsDialog(self.root, on_settings_saved=self._on_settings_saved)
+        self._tk_ready.set()
+        self.root.mainloop()
 
     def start(self):
         # Start keyboard hook
@@ -83,13 +87,12 @@ class YamliApplication:
             )
         )
 
-        # Enter main Tkinter loop
-        self.root.mainloop()
+        # Run pywebview on main thread
+        self.clavier.start()
 
     def _play_toggle_chime(self, is_active: bool):
         def _beep():
             try:
-                # Standard subtle Windows notification beep (no voice files)
                 winsound.MessageBeep(winsound.MB_OK if is_active else winsound.MB_ICONASTERISK)
             except Exception:
                 pass
@@ -104,7 +107,7 @@ class YamliApplication:
         self.hook.toggle(explicit_state=is_active)
 
     def _open_clavier_safe(self):
-        self.root.after(0, self.clavier.show)
+        self.clavier.show()
 
     def _open_settings_safe(self):
         self.root.after(0, self.settings_dialog.show)
@@ -119,19 +122,23 @@ class YamliApplication:
     def _toggle_theme(self):
         self.current_theme = "light" if self.current_theme == "dark" else "dark"
         config.set("theme", self.current_theme)
-        self.root.after(0, lambda: self.overlay.set_theme(self.current_theme))
-        self.root.after(0, self.clavier.apply_theme)
-        self.root.after(0, self.settings_dialog.apply_theme)
+        self.overlay.set_theme(self.current_theme)
+        self.clavier.apply_theme(self.current_theme)
+        self.settings_dialog.apply_theme()
 
     def _on_theme_changed(self, theme: str):
         self.current_theme = theme
-        self.root.after(0, lambda: self.overlay.set_theme(theme))
-        self.root.after(0, self.settings_dialog.apply_theme)
+        self.overlay.set_theme(theme)
+        self.settings_dialog.apply_theme()
 
     def quit(self):
         self.hook.stop()
         self.tray.stop()
-        self.root.after(0, self.root.destroy)
+        try:
+            self.root.after(0, self.root.destroy)
+        except Exception:
+            pass
+        self.clavier.destroy()
         sys.exit(0)
 
 def main():

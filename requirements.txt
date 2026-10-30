@@ -3,3 +3,5 @@ pystray>=0.19.5
 Pillow>=10.0.0
 requests>=2.31.0
 pywin32>=306
+pywebview>=6.0.0
+typing-extensions>=4.10.0

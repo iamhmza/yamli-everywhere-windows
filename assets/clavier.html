@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yamli Clavier Arabe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.cn" />
+  <link rel="stylesheet" href="https://fonts.googleapis.cn/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <script src="tailwind.min.js"></script>
+  <style>
+    * {
+      scrollbar-width: none;
+      scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input, textarea, .select-text {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .pywebview-drag-region {
+      -webkit-app-region: drag;
+    }
+    .no-drag, button, input, textarea, select {
+      -webkit-app-region: no-drag;
+    }
+  </style>
+
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-ar: "IBM Plex Sans Arabic", "Noto Naskh Arabic", "Segoe UI", serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --color-accent: #10b981;
+    }
+
+    :root {
+      --bg: #0a0d12;
+      --s1: #0e131a;
+      --s2: #111720;
+      --s3: #0c1118;
+      --s4: #151c26;
+      --line: rgba(255, 255, 255, 0.07);
+      --line-2: rgba(255, 255, 255, 0.11);
+      --t1: #e8edf4;
+      --t2: #98a4b4;
+      --t3: #64707f;
+      --t4: #4a545f;
+      --accent: #10b981;
+      --accent-txt: #34d399;
+      --accent-soft: rgba(16, 185, 129, 0.09);
+      --accent-line: rgba(16, 185, 129, 0.26);
+      --on-accent: #04241a;
+      --hover: rgba(255, 255, 255, 0.055);
+      --press: rgba(255, 255, 255, 0.09);
+      --field: rgba(255, 255, 255, 0.028);
+      --ed-scale: 1;
+    }
+
+    html[data-theme="light"] {
+      --bg: #e9edf1;
+      --s1: #ffffff;
+      --s2: #f7f9fb;
+      --s3: #ffffff;
+      --s4: #f1f4f7;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-2: rgba(15, 23, 42, 0.15);
+      --t1: #0e1726;
+      --t2: #51606f;
+      --t3: #7b8896;
+      --t4: #9aa5b1;
+      --accent: #0e9f72;
+      --accent-txt: #067a57;
+      --accent-soft: rgba(14, 159, 114, 0.1);
+      --accent-line: rgba(14, 159, 114, 0.32);
+      --on-accent: #ffffff;
+      --hover: rgba(15, 23, 42, 0.05);
+      --press: rgba(15, 23, 42, 0.08);
+      --field: rgba(15, 23, 42, 0.025);
+    }
+
+    .app {
+      background:
+        radial-gradient(1200px 520px at 50% -18%, rgba(16, 185, 129, 0.055), transparent 70%),
+        linear-gradient(180deg, #0b0f15 0%, var(--bg) 55%, #090c11 100%);
+      color: var(--t1);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html[data-theme="light"] .app {
+      background: linear-gradient(180deg, #f2f5f8 0%, var(--bg) 100%);
+    }
+
+    .ar {
+      font-family: var(--font-ar);
+      line-height: 1.95;
+      font-feature-settings: "liga" 1, "calt" 1;
+    }
+
+    /* ---------- window chrome ---------- */
+    .chrome {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0)) , var(--s1);
+      border-bottom: 1px solid var(--line);
+      transition: background-color 0.25s ease;
+    }
+    .mark {
+      background: linear-gradient(155deg, #2ee2a4 0%, #12b981 45%, #078a63 100%);
+      color: #03231a;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      padding: 3px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--line-2);
+      color: var(--t3);
+      background: var(--field);
+    }
+    .winbtn {
+      width: 38px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      color: var(--t3);
+      transition: background-color 0.12s ease, color 0.12s ease;
+      cursor: pointer;
+    }
+    .winbtn:hover { background: var(--hover); color: var(--t1); }
+    .winbtn:active { background: var(--press); }
+    .winbtn.close:hover { background: #d93a3f; color: #fff; }
+    .winbtn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 1.5px var(--accent);
+    }
+
+    /* ---------- controls ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
+      cursor: pointer;
+    }
+    .btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--accent-line);
+    }
+    .btn-ghost {
+      height: 28px;
+      padding: 0 8px;
+      color: var(--t2);
+      border-radius: 8px;
+    }
+    .btn-ghost:hover { background: var(--hover); color: var(--t1); }
+    .btn-ghost:active { background: var(--press); }
+
+    .btn-primary {
+      height: 42px;
+      padding: 0 12px 0 14px;
+      color: var(--on-accent);
+      background: linear-gradient(180deg, #1ecf95 0%, #10b981 42%, #0b9469 100%);
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+        0 1px 2px rgba(0, 0, 0, 0.45),
+        0 10px 24px -14px rgba(16, 185, 129, 0.75);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #2ad9a2 0%, #13c48b 42%, #0c9e70 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+        0 1px 2px rgba(0, 0, 0, 0.45),
+        0 14px 30px -14px rgba(16, 185, 129, 0.9);
+    }
+    .btn-primary:active { transform: translateY(0.5px); }
+
+    .btn-secondary {
+      height: 42px;
+      padding: 0 13px;
+      color: var(--t1);
+      border: 1px solid var(--line-2);
+      background: var(--field);
+    }
+    .btn-secondary:hover { background: var(--hover); border-color: rgba(255, 255, 255, 0.19); }
+    .btn-secondary:active { background: var(--press); }
+    html[data-theme="light"] .btn-secondary:hover { border-color: rgba(15, 23, 42, 0.24); }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      padding: 3px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--line-2);
+      background: rgba(0, 0, 0, 0.16);
+      color: var(--t3);
+    }
+    .kbd-on-accent {
+      border-color: rgba(0, 0, 0, 0.16);
+      background: rgba(0, 0, 0, 0.12);
+      color: rgba(4, 36, 26, 0.62);
+    }
+    html[data-theme="light"] .kbd-on-accent {
+      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* segmented font stepper */
+    .seg {
+      display: inline-flex;
+      align-items: stretch;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line-2);
+      background: var(--field);
+      overflow: hidden;
+    }
+    .seg button {
+      width: 30px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--t2);
+      transition: background-color 0.12s ease, color 0.12s ease;
+      cursor: pointer;
+    }
+    .seg button:hover { background: var(--hover); color: var(--t1); }
+    .seg button:active { background: var(--press); }
+    .seg button:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .seg-value {
+      display: grid;
+      place-items: center;
+      min-width: 30px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--t2);
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.022);
+    }
+
+    .icon-btn {
+      height: 28px;
+      width: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      border: 1px solid var(--line-2);
+      background: var(--field);
+      color: var(--t2);
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--hover); color: var(--t1); }
+    .icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--accent-line); }
+
+    /* ---------- engine status ---------- */
+    .engine {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 28px;
+      padding: 0 10px 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-line);
+      background: var(--accent-soft);
+      color: var(--accent-txt);
+    }
+    .dot {
+      position: relative;
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.14);
+    }
+    .dot::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      opacity: 0;
+      animation: ping 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    }
+    @keyframes ping {
+      0% { transform: scale(0.6); opacity: 0.5; }
+      70%, 100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    /* ---------- editor ---------- */
+    .editor {
+      position: relative;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(760px 260px at 22% -10%, rgba(255, 255, 255, 0.026), transparent 70%),
+        var(--s3);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.03),
+        inset 0 22px 40px -34px rgba(0, 0, 0, 0.9),
+        0 18px 44px -34px rgba(0, 0, 0, 0.95);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.25s ease;
+    }
+    html[data-theme="light"] .editor {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -26px rgba(15, 23, 42, 0.5);
+    }
+    .editor.is-focused {
+      border-color: var(--accent-line);
+      box-shadow:
+        0 0 0 1px rgba(16, 185, 129, 0.13),
+        0 0 0 4px rgba(16, 185, 129, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.035),
+        0 18px 44px -34px rgba(0, 0, 0, 0.95);
+    }
+    .editor:focus-within { border-color: var(--accent-line); }
+
+    .seam-line {
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, var(--line-2), transparent);
+    }
+
+    .arabic-run {
+      border-right: 2px solid var(--accent-line);
+      padding-right: 18px;
+    }
+
+    .hint-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--t3);
+      transition: color 0.12s ease;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .hint-chip:hover {
+      color: var(--accent-txt);
+      background: var(--accent-soft);
+    }
+
+    .statusbar {
+      background: var(--s2);
+      border-top: 1px solid var(--line);
+      transition: background-color 0.25s ease;
+    }
+
+    ::selection { background: rgba(16, 185, 129, 0.28); color: var(--t1); }
+
+    /* Custom input & scroll styling */
+    #francoInput {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      line-height: 1.9;
+      letter-spacing: -0.012em;
+      color: var(--t2);
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      caret-color: var(--accent);
+      padding: 0;
+      margin: 0;
+      box-shadow: none;
+    }
+    #francoInput::placeholder {
+      color: var(--t4);
+    }
+
+    /* Modal styling */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: var(--s3);
+      border: 1px solid var(--line-2);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      transform: scale(0.96);
+      transition: transform 0.2s ease;
+    }
+    .modal-overlay.active .modal-card {
+      transform: scale(1);
+    }
+  </style>
+</head>
+
+<body class="font-sans antialiased m-0 p-0 overflow-hidden select-none">
+
+<div class="app h-screen w-full flex flex-col overflow-hidden">
+
+  <!-- ======================= TITLE BAR ======================= -->
+  <header class="chrome pywebview-drag-region h-11 shrink-0 flex items-center pl-3.5 pr-1.5 select-none">
+    <div class="flex items-center gap-2.5">
+      <div class="mark h-[22px] w-[22px] rounded-[6px] grid place-items-center">
+        <span class="ar text-[13px] font-semibold leading-none" style="margin-top:-1px">ع</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-[13px] font-semibold tracking-[-0.012em]" style="color:var(--t1)">Yamli</span>
+        <span class="h-[11px] w-px" style="background:var(--line-2)"></span>
+        <span class="text-[11.5px] tracking-[0.005em]" style="color:var(--t3)">Clavier Arabe</span>
+      </div>
+      <span class="chip ml-0.5">v0.1.0</span>
+    </div>
+
+    <div class="ml-auto flex items-center gap-0.5 no-drag">
+      <button class="winbtn" id="winMinimize" aria-label="Minimize window" title="Minimize">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
+          <path d="M2.4 5.5h6.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+        </svg>
+      </button>
+      <button class="winbtn" id="winMaximize" aria-label="Maximize window" title="Maximize">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
+          <rect x="2.35" y="2.35" width="6.3" height="6.3" rx="1.1" stroke="currentColor" stroke-width="1.1" />
+        </svg>
+      </button>
+      <button class="winbtn close" id="winClose" aria-label="Close window" title="Close (Hide to Tray)">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
+          <path d="M2.7 2.7l5.6 5.6M8.3 2.7l-5.6 5.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================= TOOLBAR ======================= -->
+  <div class="shrink-0 h-[50px] px-4 flex items-center gap-2" style="border-bottom:1px solid var(--line)">
+
+    <!-- live engine status -->
+    <div class="engine" id="engineBadge" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="text-[11.5px] font-medium tracking-[0.005em]" id="engineLabel">Online Engine</span>
+    </div>
+
+    <span class="h-4 w-px mx-1" style="background:var(--line)"></span>
+
+    <!-- font size stepper -->
+    <div class="seg" role="group" aria-label="Editor text size">
+      <button type="button" id="fontDown" aria-label="Decrease editor text size" title="Decrease text size">A−</button>
+      <span class="seg-value" id="fontValue" aria-live="polite">15</span>
+      <button type="button" id="fontUp" aria-label="Increase editor text size" title="Increase text size">A+</button>
+    </div>
+
+    <!-- theme toggle -->
+    <button type="button" class="icon-btn" id="themeToggle" aria-label="Switch to light theme" aria-pressed="false" title="Toggle theme">
+      <svg id="iconMoon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 14.4A8.4 8.4 0 019.6 4a8.4 8.4 0 1010.4 10.4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+      </svg>
+      <svg id="iconSun" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="hidden">
+        <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7" />
+        <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      </svg>
+    </button>
+
+    <div class="ml-auto flex items-center gap-0.5">
+      <button class="btn btn-ghost" id="btnOpenSettings" type="button">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+          <path d="M6.5 10h1M9.8 10h1M13.1 10h1M16.4 10h1M7.6 14h8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        Shortcuts &amp; Settings
+      </button>
+      <button class="btn btn-ghost" id="btnOpenGuide" type="button">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.2A1.2 1.2 0 015.2 4H10a2 2 0 012 2v13a2 2 0 00-2-2H4V5.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M20 5.2A1.2 1.2 0 0018.8 4H14a2 2 0 00-2 2v13a2 2 0 012-2h6V5.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+        Arabizi Guide
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================= PRIMARY ACTION ROW ======================= -->
+  <div class="shrink-0 px-4 pt-3.5 pb-3.5 flex items-center gap-2.5" style="border-bottom:1px solid var(--line)">
+    <button class="btn btn-primary" id="btnPaste" type="button" title="Paste the Arabic text into the app you were writing in (Ctrl+V)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M13.4 2.6L5.1 13.1a.7.7 0 00.55 1.14h4.5l-1.05 6.9a.5.5 0 00.9.4l8.3-10.5a.7.7 0 00-.55-1.14h-4.5l1.05-6.9a.5.5 0 00-.9-.4z" fill="currentColor" />
+      </svg>
+      <span class="text-[13px] font-semibold tracking-[-0.005em]">Paste into App</span>
+      <span class="ar text-[12px] font-medium" style="color:rgba(4,36,26,0.74)" dir="rtl">لصق في التطبيق</span>
+      <span class="kbd kbd-on-accent ml-1.5">Ctrl+V</span>
+    </button>
+
+    <span class="h-6 w-px mx-0.5" style="background:var(--line)"></span>
+
+    <button class="btn btn-secondary" id="btnCopy" type="button" title="Copy Arabic text to clipboard">
+      <svg id="copyIcon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="color:var(--t2)">
+        <rect x="9" y="9" width="11.5" height="11.5" rx="2.4" stroke="currentColor" stroke-width="1.6" />
+        <path d="M15 5.6A2.6 2.6 0 0012.4 3H6.1A2.6 2.6 0 003.5 5.6v6.3A2.6 2.6 0 006.1 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
+      <span id="copyLabel">Copy</span>
+      <span class="ar text-[11.5px]" style="color:var(--t3)" dir="rtl">نسخ</span>
+    </button>
+
+    <button class="btn btn-secondary" id="btnClear" type="button" title="Clear text (Esc)">
+      <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="color:var(--t2)">
+        <path d="M4 7h16M9.5 7V5.2A1.2 1.2 0 0110.7 4h2.6a1.2 1.2 0 011.2 1.2V7M6.4 7l.8 12.1A1.9 1.9 0 009.1 21h5.8a1.9 1.9 0 001.9-1.9L17.6 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>Clear</span>
+      <span class="ar text-[11.5px]" style="color:var(--t3)" dir="rtl">مسح</span>
+    </button>
+  </div>
+
+  <!-- ======================= EDITOR ======================= -->
+  <section class="flex-1 min-h-0 flex flex-col gap-2 px-4 pt-3 pb-3">
+
+    <div class="flex items-center justify-between gap-4 px-0.5">
+      <div class="flex items-center gap-2">
+        <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="color:var(--t3)">
+          <path d="M3.5 6.5h17v11h-17z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M7 10h.01M10.4 10h.01M13.8 10h.01M17.2 10h.01M8 13.6h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        <span class="text-[12px] font-medium tracking-[-0.002em]" style="color:var(--t2)">Type franco &amp; press Space</span>
+      </div>
+      <span class="ar text-[12.5px] shrink-0" style="color:var(--t3)" dir="rtl" lang="ar">اكتب بالفرانكو واضغط مسافة</span>
+    </div>
+
+    <div class="editor is-focused flex-1 min-h-0 flex flex-col" tabindex="0" role="textbox" aria-multiline="true" aria-label="Franco-Arabizi editor">
+      <div class="relative flex-1 min-h-0 overflow-y-auto px-8 pt-8 pb-4">
+        <div>
+
+          <!-- franco input -->
+          <div dir="ltr">
+            <textarea id="francoInput" rows="3" spellcheck="false" placeholder="3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?&#10;bghit n3ref wach nta mwaf9 wla la,&#10;7it l'ordre dyal l'equipe mazal ma wselnach"></textarea>
+          </div>
+
+          <!-- conversion seam -->
+          <div class="flex items-center gap-3 my-6">
+            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[6px]" style="border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--accent-txt)">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 10h18M6.5 14.5h11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              </svg>
+              <span class="font-mono text-[10px] font-medium tracking-[0.04em]">SPACE</span>
+            </span>
+            <span class="text-[10px] font-medium uppercase tracking-[0.16em]" style="color:var(--t4)">converted to Arabic</span>
+            <span class="seam-line" aria-hidden="true"></span>
+          </div>
+
+          <!-- arabic result -->
+          <div class="arabic-run">
+            <p id="arabicOutput" class="ar text-[30px] tracking-[0.002em] select-text whitespace-pre-wrap" style="color:var(--t1)" dir="rtl" lang="ar">عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟
+بغيت نعرف واش نتا موافق ولا لا،
+حيت الأوردر ديال الفريق مازال ما وصلناش.</p>
+          </div>
+        </div>
+
+        <!-- faint in-editor affordance -->
+        <div class="absolute right-8 bottom-5 flex items-center gap-2 select-none">
+          <span class="kbd">Space</span>
+          <span class="text-[10.5px]" style="color:var(--t3)">converts the last word in place</span>
+        </div>
+      </div>
+
+      <!-- editor footer -->
+      <div class="shrink-0 flex items-center justify-between gap-4 px-8 h-10" style="border-top:1px solid var(--line)">
+        <div class="flex items-center gap-3 text-[10.5px]" style="color:var(--t4)">
+          <span class="hint-chip" onclick="insertFrancoChar('3')">3 = ع</span>
+          <span class="hint-chip" onclick="insertFrancoChar('7')">7 = ح</span>
+          <span class="hint-chip" onclick="insertFrancoChar('2')">2 = ء</span>
+          <span class="hint-chip" onclick="insertFrancoChar('9')">9 = ق</span>
+          <span class="hint-chip" onclick="insertFrancoChar('5')">5 = خ</span>
+        </div>
+        <div class="flex items-center gap-3 font-mono text-[10.5px]" style="color:var(--t3)">
+          <span id="statsLabel">121 characters · 21 words</span>
+          <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
+          <span class="inline-flex items-center gap-1.5">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="color:var(--accent)">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.2" />
+              <path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            RTL auto
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= STATUS BAR ======================= -->
+  <footer class="statusbar h-8 shrink-0 px-4 flex items-center justify-between select-none">
+    <div class="flex items-center gap-2.5 text-[10.5px]" style="color:var(--t3)">
+      <span class="flex items-center gap-1.5">
+        <span class="dot" style="width:5px;height:5px" aria-hidden="true"></span>
+        <span id="statusOnline" style="color:var(--t2)">Online</span>
+      </span>
+      <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
+      <span class="font-mono">v0.1.0</span>
+      <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
+      <span>Yamli Windows · Clavier Arabe</span>
+    </div>
+    <div class="flex items-center gap-3 text-[10.5px]" style="color:var(--t4)">
+      <span class="inline-flex items-center gap-1.5"><span class="kbd">Space</span> Convert</span>
+      <span class="inline-flex items-center gap-1.5"><span class="kbd">Ctrl+V</span> Paste</span>
+      <span class="inline-flex items-center gap-1.5"><span class="kbd">Esc</span> Clear</span>
+    </div>
+  </footer>
+
+  <!-- ======================= ARABIZI GUIDE MODAL ======================= -->
+  <div class="modal-overlay" id="guideModal">
+    <div class="modal-card">
+      <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:var(--line-2)">
+        <div class="flex items-center gap-2.5">
+          <span class="ar text-[15px] font-semibold text-emerald-400">ع</span>
+          <h3 class="text-[14px] font-semibold tracking-tight" style="color:var(--t1)">Arabizi &amp; Franco Numbers Guide</h3>
+        </div>
+        <button class="winbtn" onclick="closeModal('guideModal')">✕</button>
+      </div>
+      <div class="p-6 max-h-[460px] overflow-y-auto space-y-4">
+        <p class="text-[12px] leading-relaxed" style="color:var(--t2)">
+          In Franco-Arabic (Arabizi), Latin numbers are used to represent Arabic sounds that have no direct English equivalent:
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 text-[12px]">
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">2 = ء</span>
+            <span style="color:var(--t3)">Hamza (so2al → سؤال)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">3 = ع</span>
+            <span style="color:var(--t3)">'Ayn (3afak → عفاك)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">3' / 8 = غ</span>
+            <span style="color:var(--t3)">Ghayn (m3'rib → مغرب)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">5 = خ</span>
+            <span style="color:var(--t3)">Khaa (5obz → خبز)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">6 = ط</span>
+            <span style="color:var(--t3)">Taa (6ariq → طريق)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">6' = ظ</span>
+            <span style="color:var(--t3)">Zaa (6'alam → ظلام)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">7 = ح</span>
+            <span style="color:var(--t3)">Haa (7bibi → حبيبي)</span>
+          </div>
+          <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
+            <span class="font-mono font-bold text-emerald-400">9 = ق</span>
+            <span style="color:var(--t3)">Qaaf (9ahwa → قهوة)</span>
+          </div>
+        </div>
+        <div class="p-3 rounded-lg border text-[11.5px] space-y-1" style="background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-txt)">
+          <div class="font-semibold">💡 Pro-tip:</div>
+          <div>You can type anywhere in Windows (Word, WhatsApp, Chrome, Discord). Press <span class="font-mono font-bold">Space</span> to instantly replace Franco words with Arabic!</div>
+        </div>
+      </div>
+      <div class="px-6 py-3 border-t flex justify-end" style="border-color:var(--line-2)">
+        <button class="btn btn-primary" onclick="closeModal('guideModal')">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= SHORTCUTS & SETTINGS MODAL ======================= -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-card">
+      <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:var(--line-2)">
+        <div class="flex items-center gap-2.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-emerald-400" aria-hidden="true">
+            <rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+            <path d="M6.5 10h1M9.8 10h1M13.1 10h1M16.4 10h1M7.6 14h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <h3 class="text-[14px] font-semibold tracking-tight" style="color:var(--t1)">Shortcuts &amp; Settings</h3>
+        </div>
+        <button class="winbtn" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="p-6 space-y-4 text-[12.5px]">
+        <div>
+          <label class="block mb-1.5 font-medium" style="color:var(--t2)">Global Toggle Shortcut</label>
+          <select id="settingToggleHotkey" class="w-full px-3 py-2 rounded-lg border font-mono text-[12px] outline-none" style="background:var(--field); border-color:var(--line-2); color:var(--t1)">
+            <option value="Ctrl+Space">Ctrl + Space (Default)</option>
+            <option value="Alt+Shift">Alt + Shift</option>
+            <option value="Ctrl+Shift">Ctrl + Shift</option>
+            <option value="F8">F8</option>
+            <option value="F9">F9</option>
+            <option value="F12">F12</option>
+            <option value="CapsLock">Caps Lock</option>
+            <option value="Ctrl+Alt+Y">Ctrl + Alt + Y</option>
+          </select>
+          <span class="block mt-1 text-[11px]" style="color:var(--t3)">Enables or disables live typing transliteration across Windows</span>
+        </div>
+
+        <div>
+          <label class="block mb-1.5 font-medium" style="color:var(--t2)">Clavier Arabe Pop-up Shortcut</label>
+          <select id="settingClavierHotkey" class="w-full px-3 py-2 rounded-lg border font-mono text-[12px] outline-none" style="background:var(--field); border-color:var(--line-2); color:var(--t1)">
+            <option value="Alt+Y">Alt + Y (Default)</option>
+            <option value="Ctrl+Alt+A">Ctrl + Alt + A</option>
+            <option value="F7">F7</option>
+            <option value="Ctrl+Shift+Y">Ctrl + Shift + Y</option>
+            <option value="Win+Y">Win + Y</option>
+          </select>
+          <span class="block mt-1 text-[11px]" style="color:var(--t3)">Opens or brings this Clavier Arabe window to the front</span>
+        </div>
+
+        <div>
+          <label class="block mb-1.5 font-medium" style="color:var(--t2)">Transliteration Provider</label>
+          <select id="settingProvider" class="w-full px-3 py-2 rounded-lg border font-mono text-[12px] outline-none" style="background:var(--field); border-color:var(--line-2); color:var(--t1)">
+            <option value="yamli">Yamli Engine (Official Online API - Most accurate)</option>
+            <option value="google">Google Cloud Input Tools Fallback</option>
+            <option value="offline">Offline Dictionary (No Internet Required)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <input type="checkbox" id="settingSound" class="rounded accent-emerald-500 cursor-pointer" />
+          <label for="settingSound" class="cursor-pointer" style="color:var(--t1)">Play subtle chime when toggling transliteration</label>
+        </div>
+      </div>
+      <div class="px-6 py-3 border-t flex justify-end gap-2" style="border-color:var(--line-2)">
+        <button class="btn btn-secondary" onclick="closeModal('settingsModal')">Cancel</button>
+        <button class="btn btn-primary" id="btnSaveSettings" onclick="saveSettingsForm()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ======================= INTERACTION SCRIPT ======================= -->
+<script>
+  (function () {
+    const root = document.documentElement;
+    const francoInput = document.getElementById('francoInput');
+    const arabicOutput = document.getElementById('arabicOutput');
+    const statsLabel = document.getElementById('statsLabel');
+    const fontValue = document.getElementById('fontValue');
+    const themeToggle = document.getElementById('themeToggle');
+    const iconMoon = document.getElementById('iconMoon');
+    const iconSun = document.getElementById('iconSun');
+
+    let currentFontSize = 15;
+    let debounceTimer = null;
+
+    // Initial default text
+    francoInput.value = "3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?\nbghit n3ref wach nta mwaf9 wla la,\n7it l'ordre dyal l'equipe mazal ma wselnach";
+    arabicOutput.innerText = "عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟\nبغيت نعرف واش نتا موافق ولا لا،\nحيت الأوردر ديال الفريق مازال ما وصلناش.";
+    updateStats(arabicOutput.innerText);
+
+    // Auto-resize textarea
+    function autoResize() {
+      francoInput.style.height = 'auto';
+      francoInput.style.height = Math.max(84, francoInput.scrollHeight) + 'px';
+    }
+    autoResize();
+
+    // Stats counter
+    function updateStats(text) {
+      const chars = text ? text.length : 0;
+      const words = text && text.trim() ? text.trim().split(/\s+/).length : 0;
+      statsLabel.textContent = `${chars} characters · ${words} words`;
+    }
+
+    // Live transliteration
+    function triggerTransliterate(isImmediate = false) {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      const text = francoInput.value;
+      if (!text.trim()) {
+        arabicOutput.innerText = '';
+        updateStats('');
+        return;
+      }
+
+      const execute = () => {
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.transliterate_text) {
+          window.pywebview.api.transliterate_text(text).then((res) => {
+            arabicOutput.innerText = res;
+            updateStats(res);
+          }).catch(console.error);
+        }
+      };
+
+      if (isImmediate) {
+        execute();
+      } else {
+        debounceTimer = setTimeout(execute, 120);
+      }
+    }
+
+    francoInput.addEventListener('input', (e) => {
+      autoResize();
+      triggerTransliterate(false);
+    });
+
+    francoInput.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        setTimeout(() => triggerTransliterate(true), 20);
+      }
+      if (e.ctrlKey && e.key === 'Enter') {
+        document.getElementById('btnPaste').click();
+      }
+    });
+
+    // Insert Arabizi character
+    window.insertFrancoChar = function(char) {
+      const start = francoInput.selectionStart;
+      const end = francoInput.selectionEnd;
+      const val = francoInput.value;
+      francoInput.value = val.substring(0, start) + char + val.substring(end);
+      francoInput.selectionStart = francoInput.selectionEnd = start + 1;
+      francoInput.focus();
+      autoResize();
+      triggerTransliterate(true);
+    };
+
+    // Font Stepper
+    function applyFontSize(size) {
+      currentFontSize = size;
+      fontValue.textContent = String(size);
+      const scale = size / 15;
+      arabicOutput.style.fontSize = (30 * scale).toFixed(2) + 'px';
+      francoInput.style.fontSize = (15 * scale).toFixed(2) + 'px';
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_font_size) {
+        window.pywebview.api.save_font_size(size);
+      }
+    }
+
+    document.getElementById('fontUp').addEventListener('click', () => {
+      if (currentFontSize < 24) applyFontSize(currentFontSize + 1);
+    });
+    document.getElementById('fontDown').addEventListener('click', () => {
+      if (currentFontSize > 12) applyFontSize(currentFontSize - 1);
+    });
+
+    // Theme Toggle
+    function setTheme(theme) {
+      const isLight = theme === 'light';
+      root.setAttribute('data-theme', theme);
+      themeToggle.setAttribute('aria-pressed', String(isLight));
+      themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+      iconMoon.classList.toggle('hidden', isLight);
+      iconSun.classList.toggle('hidden', !isLight);
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_theme) {
+        window.pywebview.api.save_theme(theme);
+      }
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const current = root.getAttribute('data-theme') || 'dark';
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // Paste into App button
+    document.getElementById('btnPaste').addEventListener('click', () => {
+      const text = arabicOutput.innerText;
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.paste_into_app) {
+        window.pywebview.api.paste_into_app(text);
+      }
+    });
+
+    // Copy button
+    const btnCopy = document.getElementById('btnCopy');
+    const copyLabel = document.getElementById('copyLabel');
+    btnCopy.addEventListener('click', () => {
+      const text = arabicOutput.innerText;
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_arabic) {
+        window.pywebview.api.copy_arabic(text).then(() => {
+          copyLabel.textContent = 'Copied!';
+          setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1500);
+        });
+      } else {
+        navigator.clipboard.writeText(text);
+        copyLabel.textContent = 'Copied!';
+        setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1500);
+      }
+    });
+
+    // Clear button
+    document.getElementById('btnClear').addEventListener('click', () => {
+      francoInput.value = '';
+      arabicOutput.innerText = '';
+      autoResize();
+      updateStats('');
+      francoInput.focus();
+    });
+
+    // Window controls
+    document.getElementById('winMinimize').addEventListener('click', () => {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.minimize) {
+        window.pywebview.api.minimize();
+      }
+    });
+    document.getElementById('winMaximize').addEventListener('click', () => {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_maximize) {
+        window.pywebview.api.toggle_maximize();
+      }
+    });
+    document.getElementById('winClose').addEventListener('click', () => {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.hide) {
+        window.pywebview.api.hide();
+      }
+    });
+
+    // Modals
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.remove('active');
+    };
+
+    document.getElementById('btnOpenGuide').addEventListener('click', () => {
+      document.getElementById('guideModal').classList.add('active');
+    });
+
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.get_config) {
+        window.pywebview.api.get_config().then((cfg) => {
+          if (cfg.toggle_hotkey) document.getElementById('settingToggleHotkey').value = cfg.toggle_hotkey;
+          if (cfg.clavier_hotkey) document.getElementById('settingClavierHotkey').value = cfg.clavier_hotkey;
+          if (cfg.preferred_provider) document.getElementById('settingProvider').value = cfg.preferred_provider;
+          document.getElementById('settingSound').checked = !!cfg.sound_feedback;
+          document.getElementById('settingsModal').classList.add('active');
+        });
+      } else {
+        document.getElementById('settingsModal').classList.add('active');
+      }
+    });
+
+    window.saveSettingsForm = function() {
+      const data = {
+        toggle_hotkey: document.getElementById('settingToggleHotkey').value,
+        clavier_hotkey: document.getElementById('settingClavierHotkey').value,
+        preferred_provider: document.getElementById('settingProvider').value,
+        sound_feedback: document.getElementById('settingSound').checked
+      };
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_settings) {
+        window.pywebview.api.save_settings(data).then(() => {
+          closeModal('settingsModal');
+        });
+      } else {
+        closeModal('settingsModal');
+      }
+    };
+
+    // Global keyboard shortcuts in Clavier window
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const guide = document.getElementById('guideModal');
+        const settings = document.getElementById('settingsModal');
+        if (guide.classList.contains('active')) {
+          guide.classList.remove('active');
+          return;
+        }
+        if (settings.classList.contains('active')) {
+          settings.classList.remove('active');
+          return;
+        }
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.hide) {
+          window.pywebview.api.hide();
+        }
+      }
+    });
+
+    // Sync state from backend when ready
+    window.addEventListener('pywebviewready', function() {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.get_config) {
+        window.pywebview.api.get_config().then((cfg) => {
+          if (cfg.theme) setTheme(cfg.theme);
+          if (cfg.clavier_font_size) applyFontSize(cfg.clavier_font_size);
+        });
+      }
+    });
+
+  })();
+</script>
+</body>
+</html>

@@ -22,6 +22,7 @@ def build():
         "--collect-all=pystray",
         "--collect-all=pynput",
         "--collect-all=PIL",
+        "--collect-all=webview",
         "--add-data=assets;assets",
         str(main_script)
     ]
