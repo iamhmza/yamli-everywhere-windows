@@ -431,7 +431,7 @@
         <span class="h-[11px] w-px" style="background:var(--line-2)"></span>
         <span class="text-[11.5px] tracking-[0.005em]" style="color:var(--t3)">Clavier Arabe</span>
       </div>
-      <span class="chip ml-0.5">v0.1.0</span>
+      <span class="chip ml-0.5 app-version-chip">v0.2.0</span>
     </div>
 
     <div class="ml-auto flex items-center gap-0.5 no-drag">
@@ -613,7 +613,7 @@
         <span id="statusOnline" style="color:var(--t2)">Online</span>
       </span>
       <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
-      <span class="font-mono">v0.1.0</span>
+      <span class="font-mono app-version-chip">v0.2.0</span>
       <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
       <span>Yamli Windows · Clavier Arabe</span>
     </div>
@@ -985,6 +985,11 @@
         window.pywebview.api.get_config().then((cfg) => {
           if (cfg.theme) setTheme(cfg.theme);
           if (cfg.clavier_font_size) applyFontSize(cfg.clavier_font_size);
+          if (cfg.version) {
+            document.querySelectorAll('.app-version-chip').forEach(el => {
+              el.textContent = 'v' + cfg.version;
+            });
+          }
         });
       }
     });

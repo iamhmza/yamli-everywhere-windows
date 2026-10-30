@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "Yamli Everywhere"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 CONFIG_FILE = Path(os.environ.get("APPDATA", str(Path.home()))) / "YamliEverywhere" / "config.json"
 

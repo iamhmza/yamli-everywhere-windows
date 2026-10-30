@@ -1,9 +1,9 @@
-# 🌍 Yamli Everywhere (يملي في كل مكان) `v0.1.0`
+# 🌍 Yamli Everywhere (يملي في كل مكان) `v0.2.0`
 
 > **System-wide Arabic Transliteration & Smart Clavier Arabe for Windows**  
 > Bring the magic of [Yamli's Smart Arabic Keyboard](https://www.yamli.com/clavier-arabe/) to **any text box in any Windows app**.
 
-[![Release](https://img.shields.io/badge/release-v0.1.0-emerald.svg)](https://github.com/)
+[![Release](https://img.shields.io/badge/release-v0.2.0-emerald.svg)](https://github.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue.svg)](https://microsoft.com/windows)
 [![Python](https://img.shields.io/badge/python-3.9+-yellow.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -113,7 +113,7 @@ python build.py
 yamli-windows/
 ├── .github/workflows/   # Automated CI/CD release workflow
 ├── assets/              # App icon (.ico)
-├── config.py            # Settings manager & version constant (v0.1.0)
+├── config.py            # Settings manager & version constant (v0.2.0)
 ├── engine.py            # Multi-tier transliteration engine
 ├── hook_manager.py      # Global keyboard hook & atomic SendInput
 ├── ui_clavier.py        # Accessible Clavier Arabe window
