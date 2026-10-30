@@ -18,7 +18,7 @@ DEFAULT_CONFIG = {
     "clavier_hotkey": "Alt+Y",       # "Alt+Y" | "Ctrl+Alt+A" | "F7" | "Ctrl+Shift+Y"
     "sound_feedback": True,
     "theme": "dark",
-    "clavier_font_size": 22,
+    "clavier_font_size": 15,
     "overlay_font_size": 13,
     "show_overlay": True,
     "preferred_provider": "yamli",  # "yamli" | "google" | "offline"

@@ -41,7 +41,8 @@ class YamliApplication:
         self.clavier = ClavierArabeWindow(
             self.root,
             self.engine,
-            on_open_settings_callback=self._open_settings_safe
+            on_open_settings_callback=self._open_settings_safe,
+            on_theme_changed_callback=self._on_theme_changed
         )
 
         # 5. Initialize Global Keyboard Hook
@@ -120,6 +121,11 @@ class YamliApplication:
         config.set("theme", self.current_theme)
         self.root.after(0, lambda: self.overlay.set_theme(self.current_theme))
         self.root.after(0, self.clavier.apply_theme)
+        self.root.after(0, self.settings_dialog.apply_theme)
+
+    def _on_theme_changed(self, theme: str):
+        self.current_theme = theme
+        self.root.after(0, lambda: self.overlay.set_theme(theme))
         self.root.after(0, self.settings_dialog.apply_theme)
 
     def quit(self):

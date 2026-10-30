@@ -1,90 +1,31 @@
 """
-Full "Clavier Arabe" Accessible Pop-up Window.
-Features a modern Fluent/Glass design, custom minimalist scrollbars, interactive buttons
-with hover animations, virtual Arabic keyboard with Arabizi guides, and live transliteration.
+Full "Clavier Arabe" Pop-up Window - Modern Obsidian / Fluent Design.
+Matches the official Yamli Everywhere UI mockup:
+- Custom modern titlebar with brand badge, version tag, and window controls
+- Toolbar with Online engine status, font size pill (A- 15 A+), theme toggle, and guide/settings links
+- Action row: "Paste into App [Ctrl+V]", "Copy", "Clear"
+- Dual-card editor: Franco/Arabizi input with instant conversion to elegant RTL Arabic
+- Middle divider with [SPACE] CONVERTED TO ARABIC badge
+- Card footer with inline Arabizi cheatsheet and live character/word statistics
+- Bottom status bar with keycap shortcut indicators
 """
 
 import tkinter as tk
 from tkinter import ttk, messagebox
-import webbrowser
-import urllib.parse
 import ctypes
 from ctypes import wintypes
 import time
 import threading
+import re
 from typing import Optional, Callable
 from engine import YamliEngine
 from config import config, APP_VERSION
 
 user32 = ctypes.windll.user32
 
-# Keyboard Layouts
-KEYBOARD_ROWS = [
-    [
-        ("ذ", ""), ("1", ""), ("2", "ء"), ("3", "ع"), ("4", ""),
-        ("5", "خ"), ("6", "ط"), ("7", "ح"), ("8", "ق"), ("9", "ص"), ("0", "")
-    ],
-    [
-        ("ض", "9'"), ("ص", "9"), ("ث", "th"), ("ق", "8"), ("ف", "f"),
-        ("غ", "3'"), ("ع", "3"), ("ه", "h"), ("خ", "5"), ("ح", "7"),
-        ("ج", "j"), ("د", "d")
-    ],
-    [
-        ("ش", "ch"), ("س", "s"), ("ي", "y"), ("ب", "b"), ("ل", "l"),
-        ("ا", "a"), ("ت", "t"), ("ن", "n"), ("م", "m"), ("ك", "k"),
-        ("ط", "6")
-    ],
-    [
-        ("ئ", ""), ("ء", "2"), ("ؤ", ""), ("ر", "r"), ("لا", ""),
-        ("ى", ""), ("ة", "a"), ("و", "w"), ("ز", "z"), ("ظ", "6'")
-    ]
-]
-
-# Tashkeel (Arabic Diacritics)
-TASHKEEL_LIST = [
-    ("َ", "فتحة"),
-    ("ِ", "كسرة"),
-    ("ُ", "ضمة"),
-    ("ً", "تنوين فتح"),
-    ("ٍ", "تنوين كسر"),
-    ("ٌ", "تنوين ضم"),
-    ("ّ", "شدة"),
-    ("ْ", "سكون"),
-    ("ـ", "تطويل")
-]
-
-class ModernButton(tk.Button):
-    """Button with smooth hover transition and modern flat styling."""
-    def __init__(self, master, bg_normal="#1e293b", bg_hover="#334155", fg="#f8fafc", *args, **kwargs):
-        super().__init__(
-            master,
-            relief="flat",
-            borderwidth=0,
-            bg=bg_normal,
-            fg=fg,
-            activebackground=bg_hover,
-            activeforeground=fg,
-            cursor="hand2",
-            *args,
-            **kwargs
-        )
-        self.bg_normal = bg_normal
-        self.bg_hover = bg_hover
-        self.bind("<Enter>", self._on_enter)
-        self.bind("<Leave>", self._on_leave)
-
-    def set_colors(self, normal, hover, fg=None):
-        self.bg_normal = normal
-        self.bg_hover = hover
-        self.config(bg=normal, activebackground=hover)
-        if fg:
-            self.config(fg=fg, activeforeground=fg)
-
-    def _on_enter(self, e):
-        self.config(bg=self.bg_hover)
-
-    def _on_leave(self, e):
-        self.config(bg=self.bg_normal)
+def refine_arabic_punctuation(text: str) -> str:
+    """Replaces English punctuation with Arabic counterparts in converted output."""
+    return text.replace("?", "؟").replace(",", "،").replace(";", "؛")
 
 
 class ClavierArabeWindow:
@@ -92,28 +33,45 @@ class ClavierArabeWindow:
         self,
         master: tk.Tk,
         engine: YamliEngine,
-        on_open_settings_callback: Optional[Callable[[], None]] = None
+        on_open_settings_callback: Optional[Callable[[], None]] = None,
+        on_theme_changed_callback: Optional[Callable[[str], None]] = None
     ):
         self.master = master
         self.engine = engine
         self.on_open_settings_callback = on_open_settings_callback
-        
+        self.on_theme_changed_callback = on_theme_changed_callback
+
         self.window = tk.Toplevel(master)
-        self.window.title(f"Yamli - Clavier Arabe v{APP_VERSION} (لوحة المفاتيح العربية)")
-        self.window.geometry("880x670")
-        self.window.minsize(720, 520)
+        self.window.title(f"Yamli - Clavier Arabe v{APP_VERSION}")
+        self.window.geometry("1000x720")
+        self.window.minsize(780, 560)
         self.window.protocol("WM_DELETE_WINDOW", self.hide)
         self.window.withdraw()
 
-        self.theme = config.get("theme", "dark")
-        self.font_size = config.get("clavier_font_size", 22)
-        self.last_external_hwnd = 0
-        self.current_word = ""
-        self.candidates = []
+        # Frameless modern styling with custom titlebar
+        self.window.overrideredirect(True)
 
-        self._init_ttk_styles()
+        self.theme = config.get("theme", "dark")
+        self.font_size = config.get("clavier_font_size", 15)
+        self.last_external_hwnd = 0
+
+        # Window drag & resize state
+        self._drag_x = 0
+        self._drag_y = 0
+        self._is_maximized = False
+        self._prev_geom = "1000x720+150+100"
+        self._resize_x = 0
+        self._resize_y = 0
+        self._resize_w = 0
+        self._resize_h = 0
+
+        # Typing conversion debounce timer
+        self._sync_job = None
+        self._is_updating = False
+
         self._build_ui()
         self.apply_theme()
+        self._bind_events()
 
     def get_hwnd(self) -> int:
         try:
@@ -132,342 +90,656 @@ class ClavierArabeWindow:
         self.window.deiconify()
         self.window.lift()
         self.window.focus_force()
-        self.text_editor.focus_set()
+        self.franco_text.focus_set()
 
     def hide(self):
         self.window.withdraw()
 
-    def _init_ttk_styles(self):
-        self.style = ttk.Style()
-        try:
-            self.style.theme_use('clam')
-        except Exception:
-            pass
-
-    def _configure_scrollbar_style(self, is_dark: bool):
-        trough = "#0f172a" if is_dark else "#f1f5f9"
-        thumb = "#334155" if is_dark else "#cbd5e1"
-        thumb_hover = "#475569" if is_dark else "#94a3b8"
-
-        self.style.configure(
-            "Clean.Vertical.TScrollbar",
-            gripcount=0,
-            background=thumb,
-            darkcolor=thumb,
-            lightcolor=thumb,
-            troughcolor=trough,
-            bordercolor=trough,
-            arrowsize=0  # Clean modern borderless scrollbar with no clunky arrows!
-        )
-        self.style.map(
-            "Clean.Vertical.TScrollbar",
-            background=[('active', thumb_hover), ('pressed', thumb_hover)]
-        )
-
     def _build_ui(self):
-        self.root_frame = tk.Frame(self.window)
-        self.root_frame.pack(fill="both", expand=True, padx=20, pady=16)
+        # Outer border frame for crisp boundary on any wallpaper
+        self.outer_frame = tk.Frame(self.window, highlightthickness=1)
+        self.outer_frame.pack(fill="both", expand=True)
 
-        # 1. Header Bar
-        self.header_frame = tk.Frame(self.root_frame)
-        self.header_frame.pack(fill="x", pady=(0, 10))
+        # ---------------------------------------------------------------------
+        # 1. Custom Title Bar
+        # ---------------------------------------------------------------------
+        self.title_bar = tk.Frame(self.outer_frame, height=42)
+        self.title_bar.pack(fill="x", padx=16, pady=(10, 4))
+        self.title_bar.pack_propagate(False)
+
+        # Left brand group
+        self.brand_frame = tk.Frame(self.title_bar)
+        self.brand_frame.pack(side="left")
+
+        # Green icon badge
+        self.icon_badge = tk.Label(
+            self.brand_frame,
+            text="ع",
+            font=("Segoe UI", 12, "bold"),
+            fg="#ffffff",
+            bg="#10b981",
+            padx=7,
+            pady=2
+        )
+        self.icon_badge.pack(side="left", padx=(0, 8))
 
         self.title_label = tk.Label(
-            self.header_frame,
-            text=f"Yamli Windows v{APP_VERSION} - Clavier Arabe",
-            font=("Segoe UI", 14, "bold")
+            self.brand_frame,
+            text="Yamli",
+            font=("Segoe UI", 12, "bold")
         )
-        self.title_label.pack(side="left")
+        self.title_label.pack(side="left", padx=(0, 6))
 
-        self.status_badge = tk.Label(
-            self.header_frame,
-            text="● Online Engine",
-            font=("Segoe UI", 9, "bold"),
-            fg="#10b981"
+        self.subtitle_label = tk.Label(
+            self.brand_frame,
+            text="Clavier Arabe",
+            font=("Segoe UI", 10)
         )
-        self.status_badge.pack(side="left", padx=12)
+        self.subtitle_label.pack(side="left", padx=(0, 10))
 
-        # Right header controls: Settings, Theme, Font size
-        self.btn_settings = ModernButton(
-            self.header_frame,
-            text="⚙️ Shortcuts & Settings",
+        self.version_badge = tk.Label(
+            self.brand_frame,
+            text=f"v{APP_VERSION}",
+            font=("Consolas", 8),
+            padx=7,
+            pady=1,
+            highlightthickness=1
+        )
+        self.version_badge.pack(side="left")
+
+        # Right window control buttons
+        self.ctrl_frame = tk.Frame(self.title_bar)
+        self.ctrl_frame.pack(side="right")
+
+        self.btn_min = tk.Label(self.ctrl_frame, text="—", font=("Segoe UI", 10), padx=9, pady=4, cursor="hand2")
+        self.btn_min.pack(side="left", padx=2)
+        self.btn_min.bind("<Button-1>", lambda e: self.window.withdraw())
+
+        self.btn_max = tk.Label(self.ctrl_frame, text="□", font=("Segoe UI", 11), padx=9, pady=4, cursor="hand2")
+        self.btn_max.pack(side="left", padx=2)
+        self.btn_max.bind("<Button-1>", lambda e: self._toggle_maximize())
+
+        self.btn_close = tk.Label(self.ctrl_frame, text="✕", font=("Segoe UI", 11), padx=9, pady=4, cursor="hand2")
+        self.btn_close.pack(side="left", padx=2)
+        self.btn_close.bind("<Button-1>", lambda e: self.hide())
+
+        # Title bar drag handlers
+        for widget in [self.title_bar, self.brand_frame, self.title_label, self.subtitle_label, self.version_badge]:
+            widget.bind("<ButtonPress-1>", self._start_drag)
+            widget.bind("<B1-Motion>", self._do_drag)
+            widget.bind("<Double-Button-1>", lambda e: self._toggle_maximize())
+
+        # ---------------------------------------------------------------------
+        # 2. Sub-Header Toolbar
+        # ---------------------------------------------------------------------
+        self.toolbar = tk.Frame(self.outer_frame)
+        self.toolbar.pack(fill="x", padx=16, pady=(4, 12))
+
+        # Left Toolbar Group
+        self.tb_left = tk.Frame(self.toolbar)
+        self.tb_left.pack(side="left")
+
+        # Online Engine Pill
+        self.online_pill = tk.Frame(self.tb_left, highlightthickness=1, padx=10, pady=4)
+        self.online_pill.pack(side="left", padx=(0, 10))
+
+        self.online_dot = tk.Label(self.online_pill, text="●", font=("Segoe UI", 8), fg="#10b981")
+        self.online_dot.pack(side="left", padx=(0, 5))
+
+        self.online_text = tk.Label(self.online_pill, text="Online Engine", font=("Segoe UI", 9, "bold"), fg="#10b981")
+        self.online_text.pack(side="left")
+
+        # Vertical Divider
+        self.tb_sep = tk.Label(self.tb_left, text="|", font=("Segoe UI", 10))
+        self.tb_sep.pack(side="left", padx=4)
+
+        # Font Size Pill (A-  15  A+)
+        self.font_pill = tk.Frame(self.tb_left, highlightthickness=1, padx=3, pady=2)
+        self.font_pill.pack(side="left", padx=(6, 10))
+
+        self.btn_font_minus = tk.Label(self.font_pill, text="A-", font=("Segoe UI", 9, "bold"), padx=6, cursor="hand2")
+        self.btn_font_minus.pack(side="left")
+        self.btn_font_minus.bind("<Button-1>", lambda e: self.decrease_font())
+
+        self.lbl_font_size = tk.Label(self.font_pill, text=str(self.font_size), font=("Segoe UI", 9, "bold"), padx=6)
+        self.lbl_font_size.pack(side="left")
+
+        self.btn_font_plus = tk.Label(self.font_pill, text="A+", font=("Segoe UI", 9, "bold"), padx=6, cursor="hand2")
+        self.btn_font_plus.pack(side="left")
+        self.btn_font_plus.bind("<Button-1>", lambda e: self.increase_font())
+
+        # Theme Pill
+        self.theme_pill = tk.Frame(self.tb_left, highlightthickness=1, padx=8, pady=4, cursor="hand2")
+        self.theme_pill.pack(side="left")
+        self.theme_icon = tk.Label(self.theme_pill, text="🌙", font=("Segoe UI", 9))
+        self.theme_icon.pack()
+        self.theme_pill.bind("<Button-1>", lambda e: self.toggle_theme())
+        self.theme_icon.bind("<Button-1>", lambda e: self.toggle_theme())
+
+        # Right Toolbar Group
+        self.tb_right = tk.Frame(self.toolbar)
+        self.tb_right.pack(side="right")
+
+        self.btn_settings = tk.Label(
+            self.tb_right,
+            text="⌨  Shortcuts & Settings",
             font=("Segoe UI", 9),
             padx=10,
             pady=4,
-            command=self._open_settings
+            cursor="hand2"
         )
-        self.btn_settings.pack(side="right", padx=4)
+        self.btn_settings.pack(side="left", padx=4)
+        self.btn_settings.bind("<Button-1>", lambda e: self._open_settings())
 
-        self.btn_theme = ModernButton(
-            self.header_frame,
-            text="🌙 / ☀️",
+        self.btn_guide = tk.Label(
+            self.tb_right,
+            text="📖  Arabizi Guide",
             font=("Segoe UI", 9),
-            padx=8,
+            padx=10,
             pady=4,
-            command=self.toggle_theme
+            cursor="hand2"
         )
-        self.btn_theme.pack(side="right", padx=3)
+        self.btn_guide.pack(side="left", padx=4)
+        self.btn_guide.bind("<Button-1>", lambda e: self.show_cheatsheet())
 
-        self.btn_font_plus = ModernButton(
-            self.header_frame,
-            text="A+",
-            font=("Segoe UI", 9, "bold"),
-            padx=8,
-            pady=4,
-            command=self.increase_font
-        )
-        self.btn_font_plus.pack(side="right", padx=2)
+        # ---------------------------------------------------------------------
+        # 3. Action Buttons Row
+        # ---------------------------------------------------------------------
+        self.action_row = tk.Frame(self.outer_frame)
+        self.action_row.pack(fill="x", padx=16, pady=(0, 14))
 
-        self.btn_font_minus = ModernButton(
-            self.header_frame,
-            text="A-",
-            font=("Segoe UI", 9, "bold"),
-            padx=8,
-            pady=4,
-            command=self.decrease_font
-        )
-        self.btn_font_minus.pack(side="right", padx=2)
+        # Primary: Paste into App
+        self.paste_btn = tk.Frame(self.action_row, bg="#10b981", padx=14, pady=6, cursor="hand2")
+        self.paste_btn.pack(side="left", padx=(0, 10))
 
-        # 2. Action Toolbar
-        self.action_frame = tk.Frame(self.root_frame)
-        self.action_frame.pack(fill="x", pady=(0, 8))
-
-        self.btn_paste = ModernButton(
-            self.action_frame,
-            text="⚡ Paste into App (لصق في التطبيق)",
+        self.paste_text_lbl = tk.Label(
+            self.paste_btn,
+            text="⚡  Paste into App  لصق في التطبيق",
             font=("Segoe UI", 10, "bold"),
-            bg_normal="#059669",
-            bg_hover="#10b981",
             fg="#ffffff",
-            padx=14,
-            pady=6,
-            command=self.paste_to_active_app
+            bg="#10b981"
         )
-        self.btn_paste.pack(side="left", padx=(0, 8))
+        self.paste_text_lbl.pack(side="left", padx=(0, 10))
 
-        self.btn_copy = ModernButton(
-            self.action_frame,
-            text="📋 Copy (نسخ)",
-            font=("Segoe UI", 9),
-            padx=12,
-            pady=6,
-            command=self.copy_to_clipboard
+        self.paste_key_badge = tk.Label(
+            self.paste_btn,
+            text="Ctrl+V",
+            font=("Segoe UI", 8, "bold"),
+            fg="#064e3b",
+            bg="#34d399",
+            padx=6,
+            pady=1
         )
-        self.btn_copy.pack(side="left", padx=4)
+        self.paste_key_badge.pack(side="left")
 
-        self.btn_clear = ModernButton(
-            self.action_frame,
-            text="🧹 Clear (مسح)",
-            font=("Segoe UI", 9),
-            padx=12,
-            pady=6,
-            command=self.clear_text
+        for w in [self.paste_btn, self.paste_text_lbl, self.paste_key_badge]:
+            w.bind("<Button-1>", lambda e: self.paste_to_active_app())
+            w.bind("<Enter>", lambda e: self._hover_paste(True))
+            w.bind("<Leave>", lambda e: self._hover_paste(False))
+
+        # Copy Button
+        self.copy_btn = tk.Frame(self.action_row, highlightthickness=1, padx=14, pady=6, cursor="hand2")
+        self.copy_btn.pack(side="left", padx=4)
+
+        self.copy_text_lbl = tk.Label(self.copy_btn, text="📋  Copy  نسخ", font=("Segoe UI", 9, "bold"))
+        self.copy_text_lbl.pack()
+
+        for w in [self.copy_btn, self.copy_text_lbl]:
+            w.bind("<Button-1>", lambda e: self.copy_to_clipboard())
+            w.bind("<Enter>", lambda e: self._hover_button(self.copy_btn, True))
+            w.bind("<Leave>", lambda e: self._hover_button(self.copy_btn, False))
+
+        # Clear Button
+        self.clear_btn = tk.Frame(self.action_row, highlightthickness=1, padx=14, pady=6, cursor="hand2")
+        self.clear_btn.pack(side="left", padx=4)
+
+        self.clear_text_lbl = tk.Label(self.clear_btn, text="🗑  Clear  مسح", font=("Segoe UI", 9, "bold"))
+        self.clear_text_lbl.pack()
+
+        for w in [self.clear_btn, self.clear_text_lbl]:
+            w.bind("<Button-1>", lambda e: self.clear_text())
+            w.bind("<Enter>", lambda e: self._hover_button(self.clear_btn, True))
+            w.bind("<Leave>", lambda e: self._hover_button(self.clear_btn, False))
+
+        # ---------------------------------------------------------------------
+        # 4. Hint Row above Main Card
+        # ---------------------------------------------------------------------
+        self.hint_row = tk.Frame(self.outer_frame)
+        self.hint_row.pack(fill="x", padx=16, pady=(0, 6))
+
+        self.hint_left = tk.Label(
+            self.hint_row,
+            text="⌨  Type franco & press Space",
+            font=("Segoe UI", 9)
         )
-        self.btn_clear.pack(side="left", padx=4)
+        self.hint_left.pack(side="left")
 
-        self.btn_cheatsheet = ModernButton(
-            self.action_frame,
-            text="ℹ️ Arabizi Guide",
-            font=("Segoe UI", 9),
-            padx=10,
-            pady=6,
-            command=self.show_cheatsheet
+        self.hint_right = tk.Label(
+            self.hint_row,
+            text="اكتب بالفرانكو واضغط مسافة",
+            font=("Segoe UI", 9)
         )
-        self.btn_cheatsheet.pack(side="right")
+        self.hint_right.pack(side="right")
 
-        # 3. Suggestion Candidate Strip
-        self.candidate_frame = tk.Frame(self.root_frame, height=38)
-        self.candidate_frame.pack(fill="x", pady=(2, 6))
-        self.candidate_frame.pack_propagate(False)
+        # ---------------------------------------------------------------------
+        # 5. The Main Dual Card
+        # ---------------------------------------------------------------------
+        self.card = tk.Frame(self.outer_frame, highlightthickness=1)
+        self.card.pack(fill="both", expand=True, padx=16, pady=(0, 6))
 
-        self.candidate_label_info = tk.Label(
-            self.candidate_frame,
-            text="Type Franco & press Space (اكتب بالفرانكو واضغط مسافة):",
-            font=("Segoe UI", 9),
-            fg="#94a3b8"
-        )
-        self.candidate_label_info.pack(side="left", padx=4)
-
-        self.pills_box = tk.Frame(self.candidate_frame)
-        self.pills_box.pack(side="left", fill="both", expand=True)
-
-        # 4. Text Editor with Modern Minimalist Scrollbar
-        self.editor_card = tk.Frame(self.root_frame, highlightthickness=1.5)
-        self.editor_card.pack(fill="both", expand=True, pady=4)
-
-        self.scrollbar = ttk.Scrollbar(self.editor_card, orient="vertical", style="Clean.Vertical.TScrollbar")
-        self.scrollbar.pack(side="left", fill="y")
-
-        self.text_editor = tk.Text(
-            self.editor_card,
+        # Upper Zone: Franco (Arabizi) Input
+        self.franco_text = tk.Text(
+            self.card,
             wrap="word",
-            font=("Traditional Arabic", self.font_size),
-            padx=16,
-            pady=12,
-            yscrollcommand=self.scrollbar.set,
+            font=("Consolas", max(11, self.font_size - 1)),
+            padx=18,
+            pady=14,
+            relief="flat",
+            borderwidth=0,
+            height=4
+        )
+        self.franco_text.pack(fill="x")
+
+        # Middle Divider with embedded [ ␣ SPACE ] CONVERTED TO ARABIC badge
+        self.divider_frame = tk.Frame(self.card, height=30)
+        self.divider_frame.pack(fill="x", padx=16)
+        self.divider_frame.pack_propagate(False)
+
+        self.divider_canvas = tk.Canvas(self.divider_frame, height=30, highlightthickness=0)
+        self.divider_canvas.pack(fill="both", expand=True)
+
+        # Lower Zone: Arabic Live Output Area
+        self.arabic_container = tk.Frame(self.card)
+        self.arabic_container.pack(fill="both", expand=True, padx=16, pady=(4, 0))
+
+        self.arabic_text = tk.Text(
+            self.arabic_container,
+            wrap="word",
+            font=("Segoe UI", max(16, self.font_size + 4)),
+            padx=18,
+            pady=10,
             relief="flat",
             borderwidth=0
         )
-        self.text_editor.pack(side="right", fill="both", expand=True)
-        self.scrollbar.config(command=self.text_editor.yview)
+        self.arabic_text.tag_configure("rtl", justify="right")
+        self.arabic_text.pack(side="left", fill="both", expand=True)
 
-        self.text_editor.tag_configure("arabic", justify="right")
-        self.text_editor.bind("<KeyRelease>", self._on_editor_key_release)
-        self.text_editor.bind("<space>", self._on_editor_space)
-        self.text_editor.bind("<Control-Return>", lambda e: self.paste_to_active_app())
+        # Right accent vertical line
+        self.arabic_accent_bar = tk.Frame(self.arabic_container, width=2)
+        self.arabic_accent_bar.pack(side="right", fill="y", padx=(6, 0), pady=8)
 
-        # 5. Tashkeel (Diacritics) Bar
-        self.tashkeel_frame = tk.Frame(self.root_frame)
-        self.tashkeel_frame.pack(fill="x", pady=5)
+        # Lower-Right badge inside Arabic zone: [Space] converts the last word in place
+        self.badge_row = tk.Frame(self.card)
+        self.badge_row.pack(fill="x", padx=18, pady=(0, 6))
 
-        self.lbl_tashkeel = tk.Label(self.tashkeel_frame, text="التشكيل:", font=("Segoe UI", 9, "bold"))
-        self.lbl_tashkeel.pack(side="right", padx=6)
-        
-        self.tashkeel_buttons = []
-        for char, name in TASHKEEL_LIST:
-            btn = ModernButton(
-                self.tashkeel_frame,
-                text=char,
-                font=("Traditional Arabic", 16),
-                width=3,
-                pady=2,
-                command=lambda c=char: self.insert_character(c)
-            )
-            btn.pack(side="right", padx=2)
-            self.tashkeel_buttons.append(btn)
+        self.badge_box = tk.Frame(self.badge_row)
+        self.badge_box.pack(side="right")
 
-        # 6. Virtual Keyboard Tiles
-        self.keyboard_frame = tk.Frame(self.root_frame)
-        self.keyboard_frame.pack(fill="x", pady=(4, 6))
+        self.badge_key_lbl = tk.Label(
+            self.badge_box,
+            text="Space",
+            font=("Segoe UI", 7, "bold"),
+            padx=5,
+            pady=1,
+            highlightthickness=1
+        )
+        self.badge_key_lbl.pack(side="left", padx=(0, 5))
 
-        self.key_buttons = []
-        for row in KEYBOARD_ROWS:
-            row_frame = tk.Frame(self.keyboard_frame)
-            row_frame.pack(pady=2)
+        self.badge_hint_lbl = tk.Label(
+            self.badge_box,
+            text="converts the last word in place",
+            font=("Segoe UI", 8)
+        )
+        self.badge_hint_lbl.pack(side="left")
 
-            for char, guide in row:
-                btn_text = f"{char}\n{guide}" if guide else char
-                btn = ModernButton(
-                    row_frame,
-                    text=btn_text,
-                    font=("Segoe UI", 10, "bold"),
-                    width=5,
-                    height=2,
-                    command=lambda c=char: self.insert_character(c)
-                )
-                btn.pack(side="left", padx=2)
-                self.key_buttons.append((btn, bool(guide)))
+        # Card Footer: Inline Cheatsheet + Live Stats
+        self.card_footer = tk.Frame(self.card, highlightthickness=1, padx=16, pady=8)
+        self.card_footer.pack(fill="x", side="bottom")
 
-        # 7. Bottom Search Engines
-        self.bottom_frame = tk.Frame(self.root_frame)
-        self.bottom_frame.pack(fill="x", pady=(4, 0))
+        # Left cheatsheet
+        self.cs_left = tk.Frame(self.card_footer)
+        self.cs_left.pack(side="left")
 
-        self.lbl_search = tk.Label(self.bottom_frame, text="Web Search (بحث سريع):", font=("Segoe UI", 9))
-        self.lbl_search.pack(side="left")
+        self.cheats_widgets = []
+        for num, ar in [("3", "ع"), ("7", "ح"), ("2", "ء"), ("9", "ص"), ("5", "خ")]:
+            lbl_n = tk.Label(self.cs_left, text=f"{num} = ", font=("Segoe UI", 9))
+            lbl_n.pack(side="left")
+            lbl_a = tk.Label(self.cs_left, text=f"{ar}    ", font=("Segoe UI", 9, "bold"))
+            lbl_a.pack(side="left")
+            self.cheats_widgets.append((lbl_n, lbl_a))
 
-        for title, service in [("🔍 Google", "google"), ("🎥 YouTube", "youtube"), ("📖 Wikipedia", "wikipedia")]:
-            btn = ModernButton(
-                self.bottom_frame,
-                text=title,
-                font=("Segoe UI", 9),
-                padx=8,
-                pady=3,
-                command=lambda s=service: self.search_web(s)
-            )
-            btn.pack(side="left", padx=4)
+        # Right statistics
+        self.stats_lbl = tk.Label(
+            self.card_footer,
+            text="0 characters  ·  0 words    |    🗲 RTL auto",
+            font=("Segoe UI", 9)
+        )
+        self.stats_lbl.pack(side="right")
+
+        # ---------------------------------------------------------------------
+        # 6. Bottom Window Status Bar
+        # ---------------------------------------------------------------------
+        self.status_bar = tk.Frame(self.outer_frame, height=30)
+        self.status_bar.pack(fill="x", padx=16, pady=(4, 8))
+
+        # Left status text
+        self.sb_left = tk.Frame(self.status_bar)
+        self.sb_left.pack(side="left")
+
+        self.sb_dot = tk.Label(self.sb_left, text="● Online", font=("Segoe UI", 8, "bold"), fg="#10b981")
+        self.sb_dot.pack(side="left", padx=(0, 6))
+
+        self.sb_text = tk.Label(self.sb_left, text=f"|  v{APP_VERSION}  |  Yamli Windows · Clavier Arabe", font=("Segoe UI", 8))
+        self.sb_text.pack(side="left")
+
+        # Right shortcut hints
+        self.sb_right = tk.Frame(self.status_bar)
+        self.sb_right.pack(side="right")
+
+        self.shortcut_badges = []
+        for k, action in [("Space", "Convert"), ("Ctrl+V", "Paste"), ("Esc", "Clear")]:
+            lbl_k = tk.Label(self.sb_right, text=k, font=("Segoe UI", 8, "bold"), padx=5, pady=1, highlightthickness=1)
+            lbl_k.pack(side="left", padx=(4, 3))
+            lbl_act = tk.Label(self.sb_right, text=action, font=("Segoe UI", 8))
+            lbl_act.pack(side="left", padx=(0, 6))
+            self.shortcut_badges.append((lbl_k, lbl_act))
+
+        # Bottom-right resize grip
+        self.grip = tk.Canvas(self.outer_frame, width=16, height=16, highlightthickness=0, cursor="size_nw_se")
+        self.grip.place(relx=1.0, rely=1.0, anchor="se")
+        self.grip.bind("<ButtonPress-1>", self._start_resize)
+        self.grip.bind("<B1-Motion>", self._do_resize)
+
+        # Initial demo sample text matching screenshot
+        sample_franco = (
+            "3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?\n"
+            "bghit n3ref wach nta mwaf9 wla la,\n"
+            "7it l'ordre dyal l'equipe mazal ma wselnach"
+        )
+        sample_arabic = (
+            "عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟\n"
+            "بغيت نعرف واش نتا موافق ولا لا،\n"
+            "حيت الأوردر ديال الفريق مازال ما وصلناش."
+        )
+        self.franco_text.insert("1.0", sample_franco)
+        self.arabic_text.insert("1.0", sample_arabic, "rtl")
+        self._update_stats()
+
+    def _bind_events(self):
+        # Typing events
+        self.franco_text.bind("<KeyRelease>", self._on_franco_key_release)
+        self.franco_text.bind("<space>", self._on_franco_space)
+        self.arabic_text.bind("<KeyRelease>", lambda e: self._update_stats())
+
+        # Global window shortcuts inside the workspace
+        self.window.bind("<Control-Return>", lambda e: self.paste_to_active_app())
+        self.window.bind("<Control-v>", lambda e: self.paste_to_active_app() if e.state & 0x4 else None)
+        self.window.bind("<Escape>", lambda e: self.clear_text())
+
+    def _start_drag(self, event):
+        self._drag_x = event.x_root
+        self._drag_y = event.y_root
+
+    def _do_drag(self, event):
+        if self._is_maximized:
+            self._toggle_maximize()
+        dx = event.x_root - self._drag_x
+        dy = event.y_root - self._drag_y
+        new_x = self.window.winfo_x() + dx
+        new_y = self.window.winfo_y() + dy
+        self.window.geometry(f"+{new_x}+{new_y}")
+        self._drag_x = event.x_root
+        self._drag_y = event.y_root
+
+    def _toggle_maximize(self):
+        if not self._is_maximized:
+            self._prev_geom = self.window.geometry()
+            sw = self.window.winfo_screenwidth()
+            sh = self.window.winfo_screenheight() - 40
+            self.window.geometry(f"{sw}x{sh}+0+0")
+            self._is_maximized = True
+            self.btn_max.config(text="❐")
+        else:
+            self.window.geometry(self._prev_geom)
+            self._is_maximized = False
+            self.btn_max.config(text="□")
+
+    def _start_resize(self, event):
+        self._resize_x = event.x_root
+        self._resize_y = event.y_root
+        self._resize_w = self.window.winfo_width()
+        self._resize_h = self.window.winfo_height()
+
+    def _do_resize(self, event):
+        dx = event.x_root - self._resize_x
+        dy = event.y_root - self._resize_y
+        nw = max(780, self._resize_w + dx)
+        nh = max(540, self._resize_h + dy)
+        self.window.geometry(f"{nw}x{nh}")
+
+    def _on_franco_key_release(self, event):
+        if event.keysym in ("Escape", "Control_L", "Control_R", "Alt_L", "Alt_R", "Shift_L", "Shift_R"):
+            return
+
+        # Debounced full-text sync
+        if self._sync_job:
+            self.window.after_cancel(self._sync_job)
+        self._sync_job = self.window.after(350, self._transliterate_full_franco)
+
+    def _on_franco_space(self, event):
+        # Immediate sync on Space
+        if self._sync_job:
+            self.window.after_cancel(self._sync_job)
+        self.window.after(20, self._transliterate_full_franco)
+
+    def _transliterate_full_franco(self):
+        if self._is_updating:
+            return
+
+        text = self.franco_text.get("1.0", tk.END).strip()
+        if not text:
+            self.arabic_text.delete("1.0", tk.END)
+            self._update_stats()
+            return
+
+        def _worker():
+            arabic_res = self.engine.transliterate_text_block(text)
+            refined = refine_arabic_punctuation(arabic_res)
+            self.window.after(0, lambda: self._apply_arabic_result(refined))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _apply_arabic_result(self, result: str):
+        self._is_updating = True
+        self.arabic_text.delete("1.0", tk.END)
+        self.arabic_text.insert("1.0", result, "rtl")
+        self._update_stats()
+        self._is_updating = False
+
+    def _update_stats(self):
+        ar_content = self.arabic_text.get("1.0", tk.END).strip()
+        char_count = len(ar_content)
+        words = len(ar_content.split()) if ar_content else 0
+        self.stats_lbl.config(text=f"{char_count} characters  ·  {words} words    |    🗲 RTL auto")
+
+    def _draw_divider(self, is_dark: bool):
+        self.divider_canvas.delete("all")
+        line_color = "#132230" if is_dark else "#e2e8f0"
+        badge_bg = "#0c1724" if is_dark else "#f1f5f9"
+        badge_border = "#10b981" if is_dark else "#059669"
+        badge_fg = "#34d399" if is_dark else "#065f46"
+        label_fg = "#5eead4" if is_dark else "#0d9488"
+        fill_behind = "#080d14" if is_dark else "#ffffff"
+
+        self.divider_canvas.create_line(0, 15, 2500, 15, fill=line_color, width=1)
+        self.divider_canvas.create_rectangle(10, 3, 76, 27, fill=badge_bg, outline=badge_border, width=1)
+        self.divider_canvas.create_text(43, 15, text="␣ SPACE", fill=badge_fg, font=("Segoe UI", 8, "bold"))
+
+        self.divider_canvas.create_rectangle(84, 3, 240, 27, fill=fill_behind, outline="", width=0)
+        self.divider_canvas.create_text(162, 15, text="CONVERTED TO ARABIC", fill=label_fg, font=("Segoe UI", 8, "bold"))
+
+    def _draw_grip(self, is_dark: bool):
+        self.grip.delete("all")
+        bg = "#06090e" if is_dark else "#f1f5f9"
+        dot_c = "#334155" if is_dark else "#94a3b8"
+        self.grip.config(bg=bg)
+        self.grip.create_line(12, 16, 16, 12, fill=dot_c, width=1.5)
+        self.grip.create_line(8, 16, 16, 8, fill=dot_c, width=1.5)
+        self.grip.create_line(4, 16, 16, 4, fill=dot_c, width=1.5)
 
     def apply_theme(self):
         is_dark = (self.theme == "dark")
-        self._configure_scrollbar_style(is_dark)
 
-        bg = "#0b0f19" if is_dark else "#f8fafc"
-        fg = "#f8fafc" if is_dark else "#0b0f19"
-        card_bg = "#151e2e" if is_dark else "#ffffff"
-        editor_bg = "#151e2e" if is_dark else "#ffffff"
-        border_col = "#1e293b" if is_dark else "#cbd5e1"
-        btn_normal = "#1e293b" if is_dark else "#e2e8f0"
-        btn_hover = "#334155" if is_dark else "#cbd5e1"
+        # Palette
+        bg_win = "#06090e" if is_dark else "#f1f5f9"
+        bg_card = "#080d14" if is_dark else "#ffffff"
+        border_col = "#132230" if is_dark else "#cbd5e1"
+        border_win = "#1e293b" if is_dark else "#94a3b8"
+        fg_pri = "#f8fafc" if is_dark else "#0f172a"
+        fg_muted = "#64748b" if is_dark else "#64748b"
+        fg_sub = "#94a3b8" if is_dark else "#475569"
+        btn_bg = "#0d1520" if is_dark else "#f8fafc"
+        pill_bg = "#081018" if is_dark else "#f8fafc"
 
-        self.window.config(bg=bg)
-        self.root_frame.config(bg=bg)
-        self.header_frame.config(bg=bg)
-        self.title_label.config(bg=bg, fg=fg)
-        self.action_frame.config(bg=bg)
-        self.candidate_frame.config(bg=bg)
-        self.candidate_label_info.config(bg=bg)
-        self.pills_box.config(bg=bg)
-        self.editor_card.config(bg=editor_bg, highlightbackground=border_col)
-        self.tashkeel_frame.config(bg=bg)
-        self.lbl_tashkeel.config(bg=bg, fg=fg)
-        self.keyboard_frame.config(bg=bg)
-        self.bottom_frame.config(bg=bg)
-        self.lbl_search.config(bg=bg, fg=fg)
+        # Window root & frame
+        self.window.config(bg=bg_win)
+        self.outer_frame.config(bg=bg_win, highlightbackground=border_win)
 
-        self.text_editor.config(bg=editor_bg, fg=fg, insertbackground=fg)
+        # Title bar
+        self.title_bar.config(bg=bg_win)
+        self.brand_frame.config(bg=bg_win)
+        self.title_label.config(bg=bg_win, fg=fg_pri)
+        self.subtitle_label.config(bg=bg_win, fg=fg_muted)
+        self.version_badge.config(bg="#0d1520" if is_dark else "#e2e8f0", fg=fg_sub, highlightbackground=border_col)
+        self.ctrl_frame.config(bg=bg_win)
 
-        # Style header & action buttons
-        for btn in [self.btn_settings, self.btn_theme, self.btn_font_plus, self.btn_font_minus, self.btn_copy, self.btn_clear, self.btn_cheatsheet]:
-            btn.set_colors(btn_normal, btn_hover, fg)
+        for b in [self.btn_min, self.btn_max, self.btn_close]:
+            b.config(bg=bg_win, fg=fg_sub)
 
-        # Style keyboard keycaps
-        for btn, has_guide in self.key_buttons:
-            k_normal = "#151e2e" if is_dark else "#ffffff"
-            k_hover = "#0369a1" if is_dark else "#e0f2fe"
-            btn.set_colors(k_normal, k_hover, fg)
+        # Toolbar
+        self.toolbar.config(bg=bg_win)
+        self.tb_left.config(bg=bg_win)
+        self.online_pill.config(bg=pill_bg, highlightbackground="#132333" if is_dark else "#cbd5e1")
+        self.online_dot.config(bg=pill_bg)
+        self.online_text.config(bg=pill_bg)
+        self.tb_sep.config(bg=bg_win, fg=border_col)
+        self.font_pill.config(bg=pill_bg, highlightbackground=border_col)
+        self.btn_font_minus.config(bg=pill_bg, fg=fg_sub)
+        self.lbl_font_size.config(bg=pill_bg, fg=fg_pri)
+        self.btn_font_plus.config(bg=pill_bg, fg=fg_sub)
+        self.theme_pill.config(bg=pill_bg, highlightbackground=border_col)
+        self.theme_icon.config(bg=pill_bg, fg=fg_pri, text="🌙" if is_dark else "☀️")
+        self.tb_right.config(bg=bg_win)
+        self.btn_settings.config(bg=bg_win, fg=fg_sub)
+        self.btn_guide.config(bg=bg_win, fg=fg_sub)
 
-        # Style tashkeel buttons
-        for btn in self.tashkeel_buttons:
-            btn.set_colors(card_bg, "#047857", fg)
+        # Action Buttons
+        self.action_row.config(bg=bg_win)
+        self.copy_btn.config(bg=btn_bg, highlightbackground=border_col)
+        self.copy_text_lbl.config(bg=btn_bg, fg=fg_pri)
+        self.clear_btn.config(bg=btn_bg, highlightbackground=border_col)
+        self.clear_text_lbl.config(bg=btn_bg, fg=fg_pri)
 
-        # Style bottom buttons
-        for child in self.bottom_frame.winfo_children():
-            if isinstance(child, ModernButton):
-                child.set_colors(btn_normal, btn_hover, fg)
+        # Hint Row
+        self.hint_row.config(bg=bg_win)
+        self.hint_left.config(bg=bg_win, fg=fg_muted)
+        self.hint_right.config(bg=bg_win, fg=fg_muted)
+
+        # Main Card
+        self.card.config(bg=bg_card, highlightbackground=border_col)
+        self.franco_text.config(bg=bg_card, fg="#cbd5e1" if is_dark else "#334155", insertbackground="#38bdf8")
+        self.divider_frame.config(bg=bg_card)
+        self.divider_canvas.config(bg=bg_card)
+        self.arabic_container.config(bg=bg_card)
+        self.arabic_text.config(bg=bg_card, fg=fg_pri, insertbackground="#10b981")
+        self.arabic_accent_bar.config(bg="#0d9488" if is_dark else "#059669")
+        self.badge_row.config(bg=bg_card)
+        self.badge_box.config(bg=bg_card)
+        self.badge_key_lbl.config(bg="#111827" if is_dark else "#e2e8f0", fg=fg_sub, highlightbackground=border_col)
+        self.badge_hint_lbl.config(bg=bg_card, fg=fg_muted)
+
+        # Card Footer
+        self.card_footer.config(bg=bg_card, highlightbackground=border_col)
+        self.cs_left.config(bg=bg_card)
+        for lbl_n, lbl_a in self.cheats_widgets:
+            lbl_n.config(bg=bg_card, fg=fg_muted)
+            lbl_a.config(bg=bg_card, fg=fg_pri)
+        self.stats_lbl.config(bg=bg_card, fg=fg_muted)
+
+        # Status Bar
+        self.status_bar.config(bg=bg_win)
+        self.sb_left.config(bg=bg_win)
+        self.sb_dot.config(bg=bg_win)
+        self.sb_text.config(bg=bg_win, fg=fg_muted)
+        self.sb_right.config(bg=bg_win)
+        for lbl_k, lbl_act in self.shortcut_badges:
+            lbl_k.config(bg="#111827" if is_dark else "#e2e8f0", fg=fg_pri, highlightbackground=border_col)
+            lbl_act.config(bg=bg_win, fg=fg_muted)
+
+        self._draw_divider(is_dark)
+        self._draw_grip(is_dark)
 
     def toggle_theme(self):
         self.theme = "light" if self.theme == "dark" else "dark"
         config.set("theme", self.theme)
         self.apply_theme()
+        if self.on_theme_changed_callback:
+            self.on_theme_changed_callback(self.theme)
 
-    def _open_settings(self):
-        if self.on_open_settings_callback:
-            self.on_open_settings_callback()
+    def _hover_paste(self, is_hover: bool):
+        c = "#059669" if is_hover else "#10b981"
+        self.paste_btn.config(bg=c)
+        self.paste_text_lbl.config(bg=c)
+
+    def _hover_button(self, frame: tk.Frame, is_hover: bool):
+        is_dark = (self.theme == "dark")
+        bg_normal = "#0d1520" if is_dark else "#f8fafc"
+        bg_hover = "#162334" if is_dark else "#e2e8f0"
+        frame.config(bg=bg_hover if is_hover else bg_normal)
+        for child in frame.winfo_children():
+            child.config(bg=bg_hover if is_hover else bg_normal)
 
     def increase_font(self):
-        if self.font_size < 40:
-            self.font_size += 2
+        if self.font_size < 30:
+            self.font_size += 1
             config.set("clavier_font_size", self.font_size)
-            self.text_editor.config(font=("Traditional Arabic", self.font_size))
+            self.lbl_font_size.config(text=str(self.font_size))
+            self.franco_text.config(font=("Consolas", max(11, self.font_size - 1)))
+            self.arabic_text.config(font=("Segoe UI", max(16, self.font_size + 4)))
 
     def decrease_font(self):
-        if self.font_size > 14:
-            self.font_size -= 2
+        if self.font_size > 11:
+            self.font_size -= 1
             config.set("clavier_font_size", self.font_size)
-            self.text_editor.config(font=("Traditional Arabic", self.font_size))
-
-    def insert_character(self, char: str):
-        self.text_editor.insert(tk.INSERT, char)
-        self.text_editor.tag_add("arabic", "1.0", "end")
-        self.text_editor.focus_set()
+            self.lbl_font_size.config(text=str(self.font_size))
+            self.franco_text.config(font=("Consolas", max(11, self.font_size - 1)))
+            self.arabic_text.config(font=("Segoe UI", max(16, self.font_size + 4)))
 
     def clear_text(self):
-        self.text_editor.delete("1.0", tk.END)
-        self._clear_pills()
+        self.franco_text.delete("1.0", tk.END)
+        self.arabic_text.delete("1.0", tk.END)
+        self._update_stats()
 
     def copy_to_clipboard(self):
-        text = self.text_editor.get("1.0", tk.END).strip()
+        text = self.arabic_text.get("1.0", tk.END).strip()
+        if not text:
+            text = self.franco_text.get("1.0", tk.END).strip()
         if not text:
             return
+
         self.window.clipboard_clear()
         self.window.clipboard_append(text)
-        
-        # Animated visual feedback
-        prev_text = self.btn_copy.cget("text")
-        self.btn_copy.config(text="✓ Copied!", bg="#10b981", fg="#ffffff")
-        self.master.after(1200, lambda: (self.btn_copy.config(text=prev_text), self.apply_theme()))
+
+        # Visual feedback animation
+        self.copy_text_lbl.config(text="✓  Copied!  تم النسخ", fg="#34d399")
+        self.copy_btn.config(bg="#064e3b")
+        self.copy_text_lbl.config(bg="#064e3b")
+        self.window.after(1200, lambda: (self.copy_text_lbl.config(text="📋  Copy  نسخ"), self.apply_theme()))
 
     def paste_to_active_app(self):
-        text = self.text_editor.get("1.0", tk.END).strip()
+        text = self.arabic_text.get("1.0", tk.END).strip()
+        if not text:
+            text = self.franco_text.get("1.0", tk.END).strip()
         if not text:
             return
 
@@ -481,7 +753,7 @@ class ClavierArabeWindow:
             if target_hwnd and user32.IsWindow(target_hwnd):
                 user32.SetForegroundWindow(target_hwnd)
                 time.sleep(0.08)
-            
+
             # Send Ctrl+V
             VK_CONTROL = 0x11
             VK_V = 0x56
@@ -492,114 +764,24 @@ class ClavierArabeWindow:
 
         threading.Thread(target=_execute_paste, daemon=True).start()
 
-    def search_web(self, service: str):
-        text = self.text_editor.get("1.0", tk.END).strip()
-        if not text:
-            return
-        encoded = urllib.parse.quote(text)
-        if service == "google":
-            url = f"https://www.google.com/search?q={encoded}"
-        elif service == "youtube":
-            url = f"https://www.youtube.com/results?search_query={encoded}"
-        else:
-            url = f"https://ar.wikipedia.org/wiki/Special:Search?search={encoded}"
-        webbrowser.open(url)
+    def _open_settings(self):
+        if self.on_open_settings_callback:
+            self.on_open_settings_callback()
 
     def show_cheatsheet(self):
         msg = (
             "Yamli Arabizi (Franco-Arabic) Conversion Guide:\n\n"
-            "• 2 = ء / أ (2ahlan -> أهلاً)\n"
-            "• 3 = ع (3arab -> عرب)\n"
-            "• 3' = غ (3'ourfa -> غرفة)\n"
-            "• 5 = خ (5alas -> خلص)\n"
-            "• 6 = ط (6awla -> طاولة)\n"
-            "• 6' = ظ (6'elm -> ظلم)\n"
-            "• 7 = ح (7abibi -> حبيبي)\n"
-            "• 8 = ق (8alb -> قلب)\n"
-            "• 9 = ص (9aba7 -> صباح)\n"
-            "• 9' = ض (9'arab -> ضرب)\n"
-            "• ch / sh = ش (chokran -> شكراً)\n"
-            "• kh = خ (kheir -> خير)\n"
-            "• gh = غ (ghali -> غالي)\n"
-            "• th = ث (thawra -> ثورة)"
+            "• 2 = ء / أ   (2ahlan ➔ أهلاً)\n"
+            "• 3 = ع       (3arab ➔ عرب)\n"
+            "• 3' / gh = غ (3'ourfa ➔ غرفة)\n"
+            "• 5 / kh = خ  (5alas ➔ خلص)\n"
+            "• 6 = ط       (6awla ➔ طاولة)\n"
+            "• 6' / z' = ظ (6'elm ➔ ظلم)\n"
+            "• 7 = ح       (7abibi ➔ حبيبي)\n"
+            "• 8 / q = ق   (8alb ➔ قلب)\n"
+            "• 9 = ص       (9aba7 ➔ صباح)\n"
+            "• 9' = ض      (9'arab ➔ ضرب)\n"
+            "• ch / sh = ش (chokran ➔ شكراً)\n"
+            "• th = ث      (thawra ➔ ثورة)"
         )
         messagebox.showinfo("Arabizi Cheatsheet - دليل أرقام الفرانكو", msg)
-
-    def _get_current_word(self) -> (str, str, str):
-        cursor_pos = self.text_editor.index(tk.INSERT)
-        line, col = map(int, cursor_pos.split('.'))
-        line_text = self.text_editor.get(f"{line}.0", cursor_pos)
-
-        import re
-        match = re.search(r'([a-zA-Z][a-zA-Z0-9\'’]*|[0-9]+[a-zA-Z][a-zA-Z0-9\'’]*)$', line_text)
-        if match:
-            word = match.group(0)
-            start_col = col - len(word)
-            return word, f"{line}.{start_col}", cursor_pos
-        return "", "", ""
-
-    def _on_editor_key_release(self, event):
-        if event.keysym in ("space", "Return", "Escape", "Control_L", "Control_R", "Alt_L", "Alt_R", "Shift_L", "Shift_R"):
-            return
-
-        word, start, end = self._get_current_word()
-        if word:
-            self.current_word = word
-            cands = self.engine.instant_transliterate(word)
-            self._render_pills(cands)
-
-            def _on_cloud(w, cloud_cands):
-                if self.current_word == w and cloud_cands:
-                    self.master.after(0, lambda: self._render_pills(cloud_cands))
-
-            self.engine.transliterate_async(word, _on_cloud)
-        else:
-            self._clear_pills()
-
-    def _on_editor_space(self, event):
-        word, start, end = self._get_current_word()
-        if word and self.candidates:
-            top_cand = self.candidates[0]
-            self.text_editor.delete(start, end)
-            self.text_editor.insert(start, top_cand + " ")
-            self.text_editor.tag_add("arabic", "1.0", "end")
-            self._clear_pills()
-            return "break"
-        return None
-
-    def _render_pills(self, candidates):
-        self.candidates = candidates
-        self._clear_pills()
-        
-        is_dark = (self.theme == "dark")
-        for idx, cand in enumerate(candidates[:6], 1):
-            is_first = (idx == 1)
-            p_normal = "#064e3b" if is_first else ("#1e293b" if is_dark else "#f1f5f9")
-            p_hover = "#059669" if is_first else ("#334155" if is_dark else "#e2e8f0")
-            p_fg = "#6ee7b7" if is_first else ("#f8fafc" if is_dark else "#0b0f19")
-
-            btn = ModernButton(
-                self.pills_box,
-                text=f"{idx}. {cand}",
-                font=("Segoe UI", 10, "bold"),
-                bg_normal=p_normal,
-                bg_hover=p_hover,
-                fg=p_fg,
-                padx=8,
-                pady=2,
-                command=lambda c=cand: self._select_candidate(c)
-            )
-            btn.pack(side="left", padx=3)
-
-    def _select_candidate(self, cand: str):
-        word, start, end = self._get_current_word()
-        if start and end:
-            self.text_editor.delete(start, end)
-            self.text_editor.insert(start, cand + " ")
-            self.text_editor.tag_add("arabic", "1.0", "end")
-            self.text_editor.focus_set()
-            self._clear_pills()
-
-    def _clear_pills(self):
-        for child in self.pills_box.winfo_children():
-            child.destroy()
