@@ -519,7 +519,7 @@
         <path d="M15 5.6A2.6 2.6 0 0012.4 3H6.1A2.6 2.6 0 003.5 5.6v6.3A2.6 2.6 0 006.1 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
       </svg>
       <span id="copyLabel">Copy</span>
-      <span class="ar text-[11.5px]" style="color:var(--t3)" dir="rtl">نسخ</span>
+      <span id="copyArLabel" class="ar text-[11.5px]" style="color:var(--t3)" dir="rtl">نسخ</span>
     </button>
 
     <button class="btn btn-secondary" id="btnClear" type="button" title="Clear text (Esc)">
@@ -761,10 +761,13 @@
 
     let currentFontSize = 15;
     let debounceTimer = null;
+    let lastConvertedFranco = '';
+    let transliterateSeq = 0;
 
     // Initial default text
     francoInput.value = "3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?\nbghit n3ref wach nta mwaf9 wla la,\n7it l'ordre dyal l'equipe mazal ma wselnach";
     arabicOutput.innerText = "عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟\nبغيت نعرف واش نتا موافق ولا لا،\nحيت الأوردر ديال الفريق مازال ما وصلناش.";
+    lastConvertedFranco = francoInput.value;
     updateStats(arabicOutput.innerText);
 
     // Auto-resize textarea
@@ -782,29 +785,64 @@
     }
 
     // Live transliteration
-    function triggerTransliterate(isImmediate = false) {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      const text = francoInput.value;
+    function runTransliterationNow(text) {
+      const seq = ++transliterateSeq;
       if (!text.trim()) {
+        lastConvertedFranco = text;
         arabicOutput.innerText = '';
         updateStats('');
+        return Promise.resolve('');
+      }
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.transliterate_text) {
+        return window.pywebview.api.transliterate_text(text).then((res) => {
+          if (seq === transliterateSeq) {
+            lastConvertedFranco = text;
+            arabicOutput.innerText = res;
+            updateStats(res);
+          }
+          return arabicOutput.innerText;
+        }).catch((err) => {
+          console.error(err);
+          return arabicOutput.innerText;
+        });
+      }
+      return Promise.resolve(arabicOutput.innerText);
+    }
+
+    function triggerTransliterate(isImmediate = false) {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      const text = francoInput.value;
+      if (!text.trim()) {
+        runTransliterationNow(text);
         return;
       }
 
-      const execute = () => {
-        if (window.pywebview && window.pywebview.api && window.pywebview.api.transliterate_text) {
-          window.pywebview.api.transliterate_text(text).then((res) => {
-            arabicOutput.innerText = res;
-            updateStats(res);
-          }).catch(console.error);
-        }
-      };
-
       if (isImmediate) {
-        execute();
+        runTransliterationNow(text);
       } else {
-        debounceTimer = setTimeout(execute, 120);
+        debounceTimer = setTimeout(() => {
+          debounceTimer = null;
+          runTransliterationNow(francoInput.value);
+        }, 120);
       }
+    }
+
+    async function flushAndGetArabicText() {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      const currentFranco = francoInput.value;
+      if (!currentFranco.trim()) {
+        return arabicOutput.innerText || '';
+      }
+      if (currentFranco !== lastConvertedFranco) {
+        return await runTransliterationNow(currentFranco);
+      }
+      return arabicOutput.innerText || '';
     }
 
     francoInput.addEventListener('input', (e) => {
@@ -815,9 +853,6 @@
     francoInput.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.key === 'Enter') {
         setTimeout(() => triggerTransliterate(true), 20);
-      }
-      if (e.ctrlKey && e.key === 'Enter') {
-        document.getElementById('btnPaste').click();
       }
     });
 
@@ -871,33 +906,64 @@
     });
 
     // Paste into App button
-    document.getElementById('btnPaste').addEventListener('click', () => {
-      const text = arabicOutput.innerText;
+    document.getElementById('btnPaste').addEventListener('click', async () => {
+      const text = await flushAndGetArabicText();
+      if (!text || !text.trim()) return;
       if (window.pywebview && window.pywebview.api && window.pywebview.api.paste_into_app) {
-        window.pywebview.api.paste_into_app(text);
+        await window.pywebview.api.paste_into_app(text);
       }
     });
 
     // Copy button
     const btnCopy = document.getElementById('btnCopy');
     const copyLabel = document.getElementById('copyLabel');
-    btnCopy.addEventListener('click', () => {
-      const text = arabicOutput.innerText;
+    const copyArLabel = document.getElementById('copyArLabel');
+    let copyResetTimer = null;
+
+    function showCopiedFeedback() {
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      copyLabel.textContent = 'Copied!';
+      if (copyArLabel) copyArLabel.textContent = 'تم النسخ';
+      copyResetTimer = setTimeout(() => {
+        copyLabel.textContent = 'Copy';
+        if (copyArLabel) copyArLabel.textContent = 'نسخ';
+      }, 1500);
+    }
+
+    btnCopy.addEventListener('click', async () => {
+      const text = await flushAndGetArabicText();
+      if (!text || !text.trim()) return;
+
+      let copied = false;
       if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_arabic) {
-        window.pywebview.api.copy_arabic(text).then(() => {
-          copyLabel.textContent = 'Copied!';
-          setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1500);
-        });
-      } else {
-        navigator.clipboard.writeText(text);
-        copyLabel.textContent = 'Copied!';
-        setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1500);
+        try {
+          copied = !!(await window.pywebview.api.copy_arabic(text));
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      if (copied) {
+        showCopiedFeedback();
       }
     });
 
     // Clear button
     document.getElementById('btnClear').addEventListener('click', () => {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      ++transliterateSeq;
       francoInput.value = '';
+      lastConvertedFranco = '';
       arabicOutput.innerText = '';
       autoResize();
       updateStats('');
@@ -962,9 +1028,11 @@
 
     // Global keyboard shortcuts in Clavier window
     window.addEventListener('keydown', (e) => {
+      const guide = document.getElementById('guideModal');
+      const settings = document.getElementById('settingsModal');
+      const modalOpen = guide.classList.contains('active') || settings.classList.contains('active');
+
       if (e.key === 'Escape') {
-        const guide = document.getElementById('guideModal');
-        const settings = document.getElementById('settingsModal');
         if (guide.classList.contains('active')) {
           guide.classList.remove('active');
           return;
@@ -975,6 +1043,33 @@
         }
         if (window.pywebview && window.pywebview.api && window.pywebview.api.hide) {
           window.pywebview.api.hide();
+        }
+        return;
+      }
+
+      if (modalOpen) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btnPaste').click();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+        if (document.activeElement !== francoInput) {
+          e.preventDefault();
+          document.getElementById('btnPaste').click();
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        const hasDocSelection = !!(window.getSelection && window.getSelection().toString());
+        const hasInputSelection = document.activeElement === francoInput &&
+          francoInput.selectionStart !== francoInput.selectionEnd;
+        if (!hasDocSelection && !hasInputSelection) {
+          e.preventDefault();
+          btnCopy.click();
         }
       }
     });
