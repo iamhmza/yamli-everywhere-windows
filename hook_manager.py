@@ -4,6 +4,7 @@ Intercepts keystrokes across any Windows application with configurable shortcuts
 layout-aware decoding (QWERTY/AZERTY/Shift), serialized SendInput, and password/app exclusions.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 import queue
 import threading
 import time
@@ -12,8 +13,11 @@ from pynput import keyboard
 
 from config import config
 from engine import YamliEngine
+from logging_utils import get_logger
 from uia_utils import is_uia_password_focused
 from ui_overlay import CandidateOverlay, HudToast
+
+_logger = get_logger("hook")
 from win32_utils import (
     INPUT,
     INPUT_KEYBOARD,
@@ -78,7 +82,7 @@ class _InputDispatcher:
             try:
                 self._execute(backspace_count, replacement_text, is_after_space)
             except Exception as e:
-                print(f"[Hook Dispatcher Error]: {e}")
+                _logger.warning("Hook dispatcher error: %s", e)
             finally:
                 self._queue.task_done()
 
@@ -156,6 +160,7 @@ class HookManager:
         self._process_cache: Dict[int, str] = {}
         self._uia_password_active = False
         self._uia_check_pending = False
+        self._uia_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="yamli-uia")
 
     def start(self):
         """Starts the low-level Windows keyboard hook."""
@@ -167,6 +172,7 @@ class HookManager:
         if self.listener:
             self.listener.stop()
             self.listener = None
+        self._uia_executor.shutdown(wait=False, cancel_futures=True)
 
     def _cancel_debounce(self):
         with self._lock:
@@ -219,7 +225,10 @@ class HookManager:
             finally:
                 self._uia_check_pending = False
 
-        threading.Thread(target=_check, daemon=True, name="yamli-uia-pwd").start()
+        try:
+            self._uia_executor.submit(_check)
+        except RuntimeError:
+            self._uia_check_pending = False
 
     def _is_hwnd_excluded(self, hwnd: int) -> bool:
         if not hwnd:
@@ -432,6 +441,9 @@ class HookManager:
                 self.overlay.show_candidates(query_word, cloud_cands)
 
         def trigger_async():
+            if self._uia_password_active:
+                self.reset_buffer()
+                return
             self.engine.transliterate_async(word, on_enriched)
 
         timer = threading.Timer(0.08, trigger_async)

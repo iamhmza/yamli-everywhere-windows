@@ -9,6 +9,10 @@ import tempfile
 import threading
 from pathlib import Path
 
+from logging_utils import get_logger
+
+_logger = get_logger("config")
+
 APP_NAME = "Yamli Everywhere"
 APP_VERSION = "0.2.0"
 
@@ -74,7 +78,7 @@ class Config:
                         if isinstance(saved, dict):
                             self.data.update(saved)
             except Exception as e:
-                print(f"[Config] Error loading config: {e}")
+                _logger.warning("Error loading config: %s", e)
 
     def save(self):
         with self._lock:
@@ -95,7 +99,7 @@ class Config:
                     os.fsync(f.fileno())
                 os.replace(tmp_path, CONFIG_FILE)
             except Exception as e:
-                print(f"[Config] Error saving config: {e}")
+                _logger.error("Error saving config: %s", e)
                 if tmp_path and os.path.exists(tmp_path):
                     try:
                         os.remove(tmp_path)

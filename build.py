@@ -1,15 +1,19 @@
 """
 Build script to package Yamli Everywhere into a Windows distribution.
 Defaults to --onedir for fast startup and lower AV false positives; pass --onefile for a single binary.
+Pass --installer to compile the Inno Setup installer using config.APP_VERSION.
 """
 
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
+from config import APP_VERSION
 
-def build(onefile: bool = False):
+
+def build(onefile: bool = False, installer: bool = False):
     current_dir = Path(__file__).parent.resolve()
     main_script = current_dir / "yamli_app.py"
     ico_path = current_dir / "assets" / "app.ico"
@@ -32,25 +36,41 @@ def build(onefile: bool = False):
         str(main_script),
     ]
 
-    print(f"Building YamliEverywhere ({mode_flag}) with PyInstaller...")
+    print(f"Building YamliEverywhere ({mode_flag}) v{APP_VERSION} with PyInstaller...")
     print("Command:", " ".join(cmd))
     res = subprocess.run(cmd, cwd=str(current_dir))
-    if res.returncode == 0:
-        print("\n==========================================")
-        print("BUILD SUCCESSFUL!")
-        if onefile:
-            exe_path = current_dir / "dist" / "YamliEverywhere.exe"
-        else:
-            exe_path = current_dir / "dist" / "YamliEverywhere" / "YamliEverywhere.exe"
-        print(f"Executable location: {exe_path}")
-        print("==========================================")
-    else:
+    if res.returncode != 0:
         print(f"\nBuild failed with exit code {res.returncode}")
         sys.exit(res.returncode)
+
+    print("\n==========================================")
+    print("BUILD SUCCESSFUL!")
+    exe_path = (
+        current_dir / "dist" / "YamliEverywhere.exe"
+        if onefile
+        else current_dir / "dist" / "YamliEverywhere" / "YamliEverywhere.exe"
+    )
+    print(f"Executable location: {exe_path}")
+    print("==========================================")
+
+    if installer:
+        if onefile:
+            print("Installer requires --onedir output; skipping Inno Setup step.")
+            return
+        iscc = shutil.which("iscc")
+        if not iscc:
+            print("Inno Setup compiler (iscc) not found in PATH; skipping installer build.")
+            return
+        iss_cmd = [iscc, f"/DMyAppVersion={APP_VERSION}", str(current_dir / "installer.iss")]
+        print("Building Inno Setup installer:", " ".join(iss_cmd))
+        iss_res = subprocess.run(iss_cmd, cwd=str(current_dir))
+        if iss_res.returncode != 0:
+            sys.exit(iss_res.returncode)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build Yamli Everywhere for Windows")
     parser.add_argument("--onefile", action="store_true", help="Bundle into a single executable")
+    parser.add_argument("--installer", action="store_true", help="Compile Inno Setup installer after --onedir build")
     args = parser.parse_args()
-    build(onefile=args.onefile)
+    build(onefile=args.onefile, installer=args.installer)

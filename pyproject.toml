@@ -40,5 +40,7 @@ py-modules = [
     "ui_clavier",
     "ui_overlay",
     "ui_tray",
-    "win32_utils"
+    "uia_utils",
+    "win32_utils",
+    "logging_utils"
 ]

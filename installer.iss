@@ -2,7 +2,9 @@
 ; Requires running `python build.py` (--onedir) first to populate dist\YamliEverywhere\
 
 #define MyAppName "Yamli Everywhere"
-#define MyAppVersion "0.2.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "0.2.0"
+#endif
 #define MyAppPublisher "Yamli Everywhere"
 #define MyAppExeName "YamliEverywhere.exe"
 

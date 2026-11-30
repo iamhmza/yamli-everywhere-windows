@@ -536,6 +536,7 @@
   }
 }
 :root {
+  color-scheme: dark;
   --bg: #0a0d12;
   --s1: #0e131a;
   --s2: #111720;
@@ -558,6 +559,7 @@
   --ed-scale: 1;
 }
 html[data-theme="light"] {
+  color-scheme: light;
   --bg: #e9edf1;
   --s1: #ffffff;
   --s2: #f7f9fb;
@@ -577,6 +579,10 @@ html[data-theme="light"] {
   --hover: rgba(15, 23, 42, 0.05);
   --press: rgba(15, 23, 42, 0.08);
   --field: rgba(15, 23, 42, 0.025);
+}
+select option {
+  background-color: var(--s3);
+  color: var(--t1);
 }
 .app {
   background: radial-gradient(1200px 520px at 50% -18%, rgba(16, 185, 129, 0.055), transparent 70%), linear-gradient(180deg, #0b0f15 0%, var(--bg) 55%, #090c11 100%);

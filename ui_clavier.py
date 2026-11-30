@@ -17,6 +17,7 @@ import webview
 
 from config import APP_VERSION, config
 from engine import YamliEngine
+from logging_utils import get_logger
 from win32_utils import (
     CF_UNICODETEXT,
     EVENT_SYSTEM_FOREGROUND,
@@ -36,6 +37,7 @@ from win32_utils import (
     user32,
 )
 
+_logger = get_logger("clavier")
 VK_V = 0x56
 
 IGNORED_WINDOW_CLASSES = {
@@ -82,7 +84,7 @@ def set_clipboard_text(text: str) -> bool:
             h_mem = None
             return True
         except Exception as e:
-            print(f"[Clavier] Clipboard error: {e}")
+            _logger.warning("Clipboard error: %s", e)
             if h_mem:
                 kernel32.GlobalFree(h_mem)
         finally:
@@ -99,7 +101,7 @@ def set_clipboard_text(text: str) -> bool:
         finally:
             win32clipboard.CloseClipboard()
     except Exception as e:
-        print(f"[Clavier] Clipboard fallback error: {e}")
+        _logger.warning("Clipboard fallback error: %s", e)
         return False
 
 
@@ -339,7 +341,7 @@ class ClavierArabeWindow:
             style = user32.GetWindowLongW(self._hwnd, GWL_STYLE)
             user32.SetWindowLongW(self._hwnd, GWL_STYLE, style | WS_THICKFRAME)
         except Exception as e:
-            print(f"[Clavier] Native handle setup warning: {e}")
+            _logger.warning("Native handle setup warning: %s", e)
 
     def _on_closing(self):
         if not self.is_quitting:
@@ -355,7 +357,7 @@ class ClavierArabeWindow:
             raw = self.engine.transliterate_text_block(text, preferred_provider=provider)
             return refine_arabic_punctuation(raw)
         except Exception as e:
-            print(f"[Clavier] Transliterate error: {e}")
+            _logger.warning("Transliterate error: %s", e)
             return ""
 
     def _paste_into_app(self, text: str) -> bool:
@@ -446,7 +448,7 @@ class ClavierArabeWindow:
                 _force_foreground(self._hwnd)
             self.window.evaluate_js("document.getElementById('francoInput')?.focus();")
         except Exception as e:
-            print(f"[Clavier] Show error: {e}")
+            _logger.warning("Show error: %s", e)
 
     def open_settings(self):
         """Shows Clavier Arabe window and opens its unified Settings modal."""
@@ -454,14 +456,14 @@ class ClavierArabeWindow:
         try:
             self.window.evaluate_js("window.openSettingsModal && window.openSettingsModal();")
         except Exception as e:
-            print(f"[Clavier] Open settings error: {e}")
+            _logger.warning("Open settings error: %s", e)
 
     def hide(self):
         """Hides the window to the tray."""
         try:
             self.window.hide()
         except Exception as e:
-            print(f"[Clavier] Hide error: {e}")
+            _logger.warning("Hide error: %s", e)
 
     def apply_theme(self, theme: Optional[str] = None):
         """Updates the HTML theme safely."""

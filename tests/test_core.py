@@ -3,10 +3,13 @@ Unit tests for Yamli Everywhere core modules (engine, config, hook, tray, UIA, W
 """
 
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -17,6 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import config as config_mod  # noqa: E402
 from engine import FAILURE_THRESHOLD, YamliEngine  # noqa: E402
 from hook_manager import HookManager, VK_F7, VK_F8, VK_SPACE  # noqa: E402
+import logging_utils  # noqa: E402
 from ui_clavier import refine_arabic_punctuation, set_clipboard_text  # noqa: E402
 from ui_tray import TrayManager  # noqa: E402
 from uia_utils import get_uia_caret_position, is_uia_password_focused  # noqa: E402
@@ -156,6 +160,16 @@ class TestHookAndTray(unittest.TestCase):
             tray = TrayManager(noop, noop, noop, noop, noop)
             self.assertFalse(tray.is_active)
 
+    def test_update_candidates_skips_cloud_when_uia_password_active(self):
+        self.hook.engine.instant_transliterate.return_value = ["ب"]
+        self.hook.buffer = "p"
+        self.hook._uia_password_active = False
+        self.hook._update_candidates("p")
+        self.hook._uia_password_active = True
+        time.sleep(0.15)
+        self.hook.engine.transliterate_async.assert_not_called()
+        self.hook.stop()
+
 
 class TestClavierAndPlatformHelpers(unittest.TestCase):
     def test_refine_arabic_punctuation(self):
@@ -180,6 +194,19 @@ class TestClavierAndPlatformHelpers(unittest.TestCase):
         self.assertIsInstance(is_uia_password_focused(), bool)
         caret = get_uia_caret_position()
         self.assertTrue(caret is None or (isinstance(caret, tuple) and len(caret) == 2))
+
+    def test_logging_single_rotating_handler(self):
+        _ = logging_utils.get_logger("test1")
+        _ = logging_utils.get_logger("test2")
+        root = logging.getLogger("yamli")
+        rotating = [h for h in root.handlers if isinstance(h, RotatingFileHandler)]
+        self.assertEqual(len(rotating), 1)
+
+    def test_clavier_css_declares_color_schemes(self):
+        css = (PROJECT_ROOT / "assets" / "clavier.css").read_text(encoding="utf-8")
+        self.assertIn("color-scheme: dark;", css)
+        self.assertIn("color-scheme: light;", css)
+        self.assertIn("select option", css)
 
 
 if __name__ == "__main__":

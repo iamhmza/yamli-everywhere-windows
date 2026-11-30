@@ -13,6 +13,9 @@ import urllib.parse
 import requests
 
 from config import config
+from logging_utils import get_logger
+
+_logger = get_logger("engine")
 
 MAX_CACHE_SIZE = 5000
 FAILURE_THRESHOLD = 3
@@ -307,7 +310,7 @@ class YamliEngine:
             try:
                 callback(word, results)
             except Exception as e:
-                print(f"[Engine Worker Error]: {e}")
+                _logger.warning("Engine worker error: %s", e)
 
         try:
             self._executor.submit(worker)

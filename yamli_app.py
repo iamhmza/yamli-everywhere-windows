@@ -13,7 +13,10 @@ import winsound
 from config import APP_NAME, APP_VERSION, config
 from engine import YamliEngine
 from hook_manager import HookManager
+from logging_utils import get_logger, install_exception_hooks
 from ui_clavier import ClavierArabeWindow
+
+_logger = get_logger("app")
 from ui_overlay import CandidateOverlay, HudToast
 from ui_tray import TrayManager
 from win32_utils import (
@@ -98,17 +101,20 @@ class YamliApplication:
         self._tk_queue.put(fn)
 
     def _drain_tk_queue(self) -> None:
+        had_work = False
         while True:
             try:
                 fn = self._tk_queue.get_nowait()
             except queue.Empty:
                 break
+            had_work = True
             try:
                 fn()
             except Exception as e:
-                print(f"[Tk Dispatch Error]: {e}")
+                _logger.warning("Tk dispatch error: %s", e)
         if not self._quitting:
-            self.root.after(30, self._drain_tk_queue)
+            delay_ms = 25 if had_work else 150
+            self.root.after(delay_ms, self._drain_tk_queue)
 
     def _run_tk_thread(self):
         self.root = tk.Tk()
@@ -131,10 +137,16 @@ class YamliApplication:
         while not self._quitting:
             pipe = None
             try:
+                reject_remote = getattr(win32pipe, "PIPE_REJECT_REMOTE_CLIENTS", 0x00000008)
                 pipe = win32pipe.CreateNamedPipe(
                     _IPC_PIPE_NAME,
                     win32pipe.PIPE_ACCESS_INBOUND,
-                    win32pipe.PIPE_TYPE_MESSAGE | win32pipe.PIPE_READMODE_MESSAGE | win32pipe.PIPE_WAIT,
+                    (
+                        win32pipe.PIPE_TYPE_MESSAGE
+                        | win32pipe.PIPE_READMODE_MESSAGE
+                        | win32pipe.PIPE_WAIT
+                        | reject_remote
+                    ),
                     1,
                     256,
                     256,
@@ -245,6 +257,7 @@ def _focus_existing_instance() -> None:
 
 
 def main():
+    install_exception_hooks()
     enable_dpi_awareness()
 
     if not is_webview2_installed():
