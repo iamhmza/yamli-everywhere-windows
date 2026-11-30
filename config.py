@@ -5,6 +5,8 @@ Handles persistent settings (hotkeys, sound, themes, font sizes, providers).
 
 import json
 import os
+import tempfile
+import threading
 from pathlib import Path
 
 APP_NAME = "Yamli Everywhere"
@@ -12,17 +14,29 @@ APP_VERSION = "0.2.0"
 
 CONFIG_FILE = Path(os.environ.get("APPDATA", str(Path.home()))) / "YamliEverywhere" / "config.json"
 
+DEFAULT_EXCLUDED_PROCESSES = [
+    "1password.exe",
+    "keepass.exe",
+    "keepassxc.exe",
+    "bitwarden.exe",
+    "lastpass.exe",
+    "enpass.exe",
+    "dashlane.exe",
+    "credentialuibroker.exe",
+]
+
 DEFAULT_CONFIG = {
     "enabled_by_default": True,
     "toggle_hotkey": "Ctrl+Space",  # "Ctrl+Space" | "Alt+Shift" | "Ctrl+Shift" | "F8" | "F9" | "F12" | "CapsLock"
-    "clavier_hotkey": "Alt+Y",       # "Alt+Y" | "Ctrl+Alt+A" | "F7" | "Ctrl+Shift+Y"
+    "clavier_hotkey": "Alt+Y",       # "Alt+Y" | "Ctrl+Alt+A" | "F7" | "Ctrl+Shift+Y" | "Win+Y"
     "sound_feedback": True,
     "theme": "dark",
     "clavier_font_size": 15,
     "overlay_font_size": 13,
     "show_overlay": True,
     "preferred_provider": "yamli",  # "yamli" | "google" | "offline"
-    "max_candidates": 6
+    "max_candidates": 6,
+    "excluded_processes": list(DEFAULT_EXCLUDED_PROCESSES),
 }
 
 AVAILABLE_TOGGLE_HOTKEYS = [
@@ -44,34 +58,59 @@ AVAILABLE_CLAVIER_HOTKEYS = [
     "Win+Y"
 ]
 
+
 class Config:
     def __init__(self):
+        self._lock = threading.RLock()
         self.data = dict(DEFAULT_CONFIG)
         self.load()
 
     def load(self):
-        try:
-            if CONFIG_FILE.exists():
-                with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                    saved = json.load(f)
-                    self.data.update(saved)
-        except Exception as e:
-            print(f"[Config] Error loading config: {e}")
+        with self._lock:
+            try:
+                if CONFIG_FILE.exists():
+                    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                        saved = json.load(f)
+                        if isinstance(saved, dict):
+                            self.data.update(saved)
+            except Exception as e:
+                print(f"[Config] Error loading config: {e}")
 
     def save(self):
-        try:
-            CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-            with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2, ensure_ascii=False)
-        except Exception as e:
-            print(f"[Config] Error saving config: {e}")
+        with self._lock:
+            tmp_path = None
+            try:
+                CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=str(CONFIG_FILE.parent),
+                    prefix=".config_",
+                    suffix=".tmp",
+                    delete=False,
+                ) as f:
+                    tmp_path = f.name
+                    json.dump(self.data, f, indent=2, ensure_ascii=False)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_path, CONFIG_FILE)
+            except Exception as e:
+                print(f"[Config] Error saving config: {e}")
+                if tmp_path and os.path.exists(tmp_path):
+                    try:
+                        os.remove(tmp_path)
+                    except OSError:
+                        pass
 
     def get(self, key, default=None):
-        return self.data.get(key, default if default is not None else DEFAULT_CONFIG.get(key))
+        with self._lock:
+            return self.data.get(key, default if default is not None else DEFAULT_CONFIG.get(key))
 
     def set(self, key, value):
-        self.data[key] = value
-        self.save()
+        with self._lock:
+            self.data[key] = value
+            self.save()
+
 
 # Global config singleton
 config = Config()

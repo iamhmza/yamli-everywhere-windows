@@ -82,9 +82,9 @@ It runs silently and lightweight in the Windows system tray with zero background
 
 ## 🚀 Installation & Usage
 
-### Option 1: Standalone Portable Executable (No Python Required)
-1. Download `YamliEverywhere.exe` from the [Releases](https://github.com/) tab or locate `dist/YamliEverywhere.exe`.
-2. Double-click `YamliEverywhere.exe` to run. It sits quietly in your system tray.
+### Option 1: Standalone Portable Distribution (No Python Required)
+1. Download `YamliEverywhere-Windows.zip` from the [Releases](https://github.com/) tab (or locate `dist/YamliEverywhere/`).
+2. Extract and run `YamliEverywhere.exe`. It sits quietly in your system tray.
 
 ### Option 2: Run from Source
 ```bash
@@ -92,17 +92,21 @@ It runs silently and lightweight in the Windows system tray with zero background
 git clone https://github.com/your-username/yamli-everywhere.git
 cd yamli-everywhere
 
-# Install dependencies
-pip install -r requirements.txt
+# Install pinned dependencies
+pip install -r requirements.lock
+
+# Run unit tests
+python -m unittest discover -s tests -v
 
 # Run the app
 python yamli_app.py
 ```
 
-### Option 3: Build Standalone Executable
+### Option 3: Build Windows Distribution & Installer
 ```bash
 python build.py
-# The compiled binary will be placed in dist/YamliEverywhere.exe
+# The compiled distribution will be placed in dist/YamliEverywhere/YamliEverywhere.exe
+# Pass --onefile if you prefer a single standalone binary
 ```
 
 ---
@@ -112,19 +116,23 @@ python build.py
 ```
 yamli-windows/
 ├── .github/workflows/   # Automated CI/CD release workflow
-├── assets/              # App icon (.ico)
+├── assets/              # App icon (.ico) & Clavier WebView2 UI (html/css/js)
 ├── config.py            # Settings manager & version constant (v0.2.0)
 ├── engine.py            # Multi-tier transliteration engine
-├── hook_manager.py      # Global keyboard hook & atomic SendInput
-├── ui_clavier.py        # Accessible Clavier Arabe window
+├── hook_manager.py      # Global keyboard hook & serialized SendInput
+├── ui_clavier.py        # WebView2 Clavier Arabe & unified Settings modal
 ├── ui_overlay.py        # Non-activating floating candidate tooltip
-├── ui_settings.py       # Preferences & shortcuts customization dialog
 ├── ui_tray.py           # System tray icon & context menu
-├── yamli_app.py         # Main application coordinator
-├── build.py             # PyInstaller packaging script
+├── uia_utils.py         # UI Automation password & modern caret detection
+├── win32_utils.py       # Centralized 64-bit Win32 API prototypes & helpers
+├── yamli_app.py         # Main application coordinator & single-instance IPC
+├── tests/               # Unit tests for engine, config, hook, and clipboard
+├── build.py             # PyInstaller packaging script (--onedir default)
+├── installer.iss        # Inno Setup Windows installer script
 ├── generate_ico.py      # App icon generator
 ├── pyproject.toml       # Python packaging configuration
 ├── requirements.txt     # Dependency specifications
+├── requirements.lock    # Pinned runtime dependency lockfile
 ├── LICENSE              # MIT License
 └── README.md            # Documentation
 ```

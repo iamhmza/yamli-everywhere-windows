@@ -3,417 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:;" />
   <title>Yamli Clavier Arabe</title>
-  <link rel="preconnect" href="https://fonts.googleapis.cn" />
-  <link rel="stylesheet" href="https://fonts.googleapis.cn/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
-  <script src="tailwind.min.js"></script>
-  <style>
-    * {
-      scrollbar-width: none;
-      scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    input, textarea, .select-text {
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .pywebview-drag-region {
-      -webkit-app-region: drag;
-    }
-    .no-drag, button, input, textarea, select {
-      -webkit-app-region: no-drag;
-    }
-  </style>
-
-  <style type="text/tailwindcss">
-    @theme {
-      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      --font-ar: "IBM Plex Sans Arabic", "Noto Naskh Arabic", "Segoe UI", serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --color-accent: #10b981;
-    }
-
-    :root {
-      --bg: #0a0d12;
-      --s1: #0e131a;
-      --s2: #111720;
-      --s3: #0c1118;
-      --s4: #151c26;
-      --line: rgba(255, 255, 255, 0.07);
-      --line-2: rgba(255, 255, 255, 0.11);
-      --t1: #e8edf4;
-      --t2: #98a4b4;
-      --t3: #64707f;
-      --t4: #4a545f;
-      --accent: #10b981;
-      --accent-txt: #34d399;
-      --accent-soft: rgba(16, 185, 129, 0.09);
-      --accent-line: rgba(16, 185, 129, 0.26);
-      --on-accent: #04241a;
-      --hover: rgba(255, 255, 255, 0.055);
-      --press: rgba(255, 255, 255, 0.09);
-      --field: rgba(255, 255, 255, 0.028);
-      --ed-scale: 1;
-    }
-
-    html[data-theme="light"] {
-      --bg: #e9edf1;
-      --s1: #ffffff;
-      --s2: #f7f9fb;
-      --s3: #ffffff;
-      --s4: #f1f4f7;
-      --line: rgba(15, 23, 42, 0.09);
-      --line-2: rgba(15, 23, 42, 0.15);
-      --t1: #0e1726;
-      --t2: #51606f;
-      --t3: #7b8896;
-      --t4: #9aa5b1;
-      --accent: #0e9f72;
-      --accent-txt: #067a57;
-      --accent-soft: rgba(14, 159, 114, 0.1);
-      --accent-line: rgba(14, 159, 114, 0.32);
-      --on-accent: #ffffff;
-      --hover: rgba(15, 23, 42, 0.05);
-      --press: rgba(15, 23, 42, 0.08);
-      --field: rgba(15, 23, 42, 0.025);
-    }
-
-    .app {
-      background:
-        radial-gradient(1200px 520px at 50% -18%, rgba(16, 185, 129, 0.055), transparent 70%),
-        linear-gradient(180deg, #0b0f15 0%, var(--bg) 55%, #090c11 100%);
-      color: var(--t1);
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-    html[data-theme="light"] .app {
-      background: linear-gradient(180deg, #f2f5f8 0%, var(--bg) 100%);
-    }
-
-    .ar {
-      font-family: var(--font-ar);
-      line-height: 1.95;
-      font-feature-settings: "liga" 1, "calt" 1;
-    }
-
-    /* ---------- window chrome ---------- */
-    .chrome {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0)) , var(--s1);
-      border-bottom: 1px solid var(--line);
-      transition: background-color 0.25s ease;
-    }
-    .mark {
-      background: linear-gradient(155deg, #2ee2a4 0%, #12b981 45%, #078a63 100%);
-      color: #03231a;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
-    }
-    .chip {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      line-height: 1;
-      letter-spacing: 0.02em;
-      padding: 3px 5px;
-      border-radius: 5px;
-      border: 1px solid var(--line-2);
-      color: var(--t3);
-      background: var(--field);
-    }
-    .winbtn {
-      width: 38px;
-      height: 28px;
-      display: grid;
-      place-items: center;
-      border-radius: 6px;
-      color: var(--t3);
-      transition: background-color 0.12s ease, color 0.12s ease;
-      cursor: pointer;
-    }
-    .winbtn:hover { background: var(--hover); color: var(--t1); }
-    .winbtn:active { background: var(--press); }
-    .winbtn.close:hover { background: #d93a3f; color: #fff; }
-    .winbtn:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 1.5px var(--accent);
-    }
-
-    /* ---------- controls ---------- */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
-      cursor: pointer;
-    }
-    .btn:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--accent-line);
-    }
-    .btn-ghost {
-      height: 28px;
-      padding: 0 8px;
-      color: var(--t2);
-      border-radius: 8px;
-    }
-    .btn-ghost:hover { background: var(--hover); color: var(--t1); }
-    .btn-ghost:active { background: var(--press); }
-
-    .btn-primary {
-      height: 42px;
-      padding: 0 12px 0 14px;
-      color: var(--on-accent);
-      background: linear-gradient(180deg, #1ecf95 0%, #10b981 42%, #0b9469 100%);
-      border: 1px solid rgba(0, 0, 0, 0.18);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.34),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-        0 1px 2px rgba(0, 0, 0, 0.45),
-        0 10px 24px -14px rgba(16, 185, 129, 0.75);
-    }
-    .btn-primary:hover {
-      background: linear-gradient(180deg, #2ad9a2 0%, #13c48b 42%, #0c9e70 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.42),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-        0 1px 2px rgba(0, 0, 0, 0.45),
-        0 14px 30px -14px rgba(16, 185, 129, 0.9);
-    }
-    .btn-primary:active { transform: translateY(0.5px); }
-
-    .btn-secondary {
-      height: 42px;
-      padding: 0 13px;
-      color: var(--t1);
-      border: 1px solid var(--line-2);
-      background: var(--field);
-    }
-    .btn-secondary:hover { background: var(--hover); border-color: rgba(255, 255, 255, 0.19); }
-    .btn-secondary:active { background: var(--press); }
-    html[data-theme="light"] .btn-secondary:hover { border-color: rgba(15, 23, 42, 0.24); }
-
-    .kbd {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      line-height: 1;
-      letter-spacing: 0.02em;
-      padding: 3px 5px;
-      border-radius: 4px;
-      border: 1px solid var(--line-2);
-      background: rgba(0, 0, 0, 0.16);
-      color: var(--t3);
-    }
-    .kbd-on-accent {
-      border-color: rgba(0, 0, 0, 0.16);
-      background: rgba(0, 0, 0, 0.12);
-      color: rgba(4, 36, 26, 0.62);
-    }
-    html[data-theme="light"] .kbd-on-accent {
-      border-color: rgba(255, 255, 255, 0.4);
-      background: rgba(255, 255, 255, 0.22);
-      color: rgba(255, 255, 255, 0.85);
-    }
-
-    /* segmented font stepper */
-    .seg {
-      display: inline-flex;
-      align-items: stretch;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--line-2);
-      background: var(--field);
-      overflow: hidden;
-    }
-    .seg button {
-      width: 30px;
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--t2);
-      transition: background-color 0.12s ease, color 0.12s ease;
-      cursor: pointer;
-    }
-    .seg button:hover { background: var(--hover); color: var(--t1); }
-    .seg button:active { background: var(--press); }
-    .seg button:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
-    .seg-value {
-      display: grid;
-      place-items: center;
-      min-width: 30px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--t2);
-      border-left: 1px solid var(--line);
-      border-right: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.022);
-    }
-
-    .icon-btn {
-      height: 28px;
-      width: 28px;
-      display: grid;
-      place-items: center;
-      border-radius: 8px;
-      border: 1px solid var(--line-2);
-      background: var(--field);
-      color: var(--t2);
-      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-      cursor: pointer;
-    }
-    .icon-btn:hover { background: var(--hover); color: var(--t1); }
-    .icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--accent-line); }
-
-    /* ---------- engine status ---------- */
-    .engine {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 28px;
-      padding: 0 10px 0 8px;
-      border-radius: 999px;
-      border: 1px solid var(--accent-line);
-      background: var(--accent-soft);
-      color: var(--accent-txt);
-    }
-    .dot {
-      position: relative;
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--accent);
-      box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.14);
-    }
-    .dot::after {
-      content: "";
-      position: absolute;
-      inset: -3px;
-      border-radius: 999px;
-      border: 1px solid var(--accent);
-      opacity: 0;
-      animation: ping 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-    }
-    @keyframes ping {
-      0% { transform: scale(0.6); opacity: 0.5; }
-      70%, 100% { transform: scale(1.9); opacity: 0; }
-    }
-
-    /* ---------- editor ---------- */
-    .editor {
-      position: relative;
-      border-radius: 13px;
-      border: 1px solid var(--line);
-      background:
-        radial-gradient(760px 260px at 22% -10%, rgba(255, 255, 255, 0.026), transparent 70%),
-        var(--s3);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.03),
-        inset 0 22px 40px -34px rgba(0, 0, 0, 0.9),
-        0 18px 44px -34px rgba(0, 0, 0, 0.95);
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.25s ease;
-    }
-    html[data-theme="light"] .editor {
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -26px rgba(15, 23, 42, 0.5);
-    }
-    .editor.is-focused {
-      border-color: var(--accent-line);
-      box-shadow:
-        0 0 0 1px rgba(16, 185, 129, 0.13),
-        0 0 0 4px rgba(16, 185, 129, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.035),
-        0 18px 44px -34px rgba(0, 0, 0, 0.95);
-    }
-    .editor:focus-within { border-color: var(--accent-line); }
-
-    .seam-line {
-      height: 1px;
-      flex: 1;
-      background: linear-gradient(90deg, var(--line-2), transparent);
-    }
-
-    .arabic-run {
-      border-right: 2px solid var(--accent-line);
-      padding-right: 18px;
-    }
-
-    .hint-chip {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--t3);
-      transition: color 0.12s ease;
-      cursor: pointer;
-      padding: 2px 4px;
-      border-radius: 4px;
-    }
-    .hint-chip:hover {
-      color: var(--accent-txt);
-      background: var(--accent-soft);
-    }
-
-    .statusbar {
-      background: var(--s2);
-      border-top: 1px solid var(--line);
-      transition: background-color 0.25s ease;
-    }
-
-    ::selection { background: rgba(16, 185, 129, 0.28); color: var(--t1); }
-
-    /* Custom input & scroll styling */
-    #francoInput {
-      font-family: var(--font-mono);
-      font-size: 15px;
-      line-height: 1.9;
-      letter-spacing: -0.012em;
-      color: var(--t2);
-      width: 100%;
-      background: transparent;
-      border: none;
-      outline: none;
-      resize: none;
-      caret-color: var(--accent);
-      padding: 0;
-      margin: 0;
-      box-shadow: none;
-    }
-    #francoInput::placeholder {
-      color: var(--t4);
-    }
-
-    /* Modal styling */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(6px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .modal-overlay.active {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .modal-card {
-      background: var(--s3);
-      border: 1px solid var(--line-2);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 540px;
-      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.85);
-      overflow: hidden;
-      transform: scale(0.96);
-      transition: transform 0.2s ease;
-    }
-    .modal-overlay.active .modal-card {
-      transform: scale(1);
-    }
-  </style>
+  <link rel="stylesheet" href="clavier.css" />
+  <script src="clavier.js" defer></script>
 </head>
 
 <body class="font-sans antialiased m-0 p-0 overflow-hidden select-none">
@@ -458,7 +51,7 @@
 
     <!-- live engine status -->
     <div class="engine" id="engineBadge" role="status" aria-live="polite">
-      <span class="dot" aria-hidden="true"></span>
+      <span class="dot" id="engineDot" aria-hidden="true"></span>
       <span class="text-[11.5px] font-medium tracking-[0.005em]" id="engineLabel">Online Engine</span>
     </div>
 
@@ -584,11 +177,11 @@
       <!-- editor footer -->
       <div class="shrink-0 flex items-center justify-between gap-4 px-8 h-10" style="border-top:1px solid var(--line)">
         <div class="flex items-center gap-3 text-[10.5px]" style="color:var(--t4)">
-          <span class="hint-chip" onclick="insertFrancoChar('3')">3 = ع</span>
-          <span class="hint-chip" onclick="insertFrancoChar('7')">7 = ح</span>
-          <span class="hint-chip" onclick="insertFrancoChar('2')">2 = ء</span>
-          <span class="hint-chip" onclick="insertFrancoChar('9')">9 = ق</span>
-          <span class="hint-chip" onclick="insertFrancoChar('5')">5 = خ</span>
+          <span class="hint-chip" data-insert-char="3">3 = ع</span>
+          <span class="hint-chip" data-insert-char="7">7 = ح</span>
+          <span class="hint-chip" data-insert-char="2">2 = ء</span>
+          <span class="hint-chip" data-insert-char="9">9 = ق</span>
+          <span class="hint-chip" data-insert-char="5">5 = خ</span>
         </div>
         <div class="flex items-center gap-3 font-mono text-[10.5px]" style="color:var(--t3)">
           <span id="statsLabel">121 characters · 21 words</span>
@@ -609,7 +202,7 @@
   <footer class="statusbar h-8 shrink-0 px-4 flex items-center justify-between select-none">
     <div class="flex items-center gap-2.5 text-[10.5px]" style="color:var(--t3)">
       <span class="flex items-center gap-1.5">
-        <span class="dot" style="width:5px;height:5px" aria-hidden="true"></span>
+        <span class="dot" id="statusDot" style="width:5px;height:5px" aria-hidden="true"></span>
         <span id="statusOnline" style="color:var(--t2)">Online</span>
       </span>
       <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
@@ -632,7 +225,7 @@
           <span class="ar text-[15px] font-semibold text-emerald-400">ع</span>
           <h3 class="text-[14px] font-semibold tracking-tight" style="color:var(--t1)">Arabizi &amp; Franco Numbers Guide</h3>
         </div>
-        <button class="winbtn" onclick="closeModal('guideModal')">✕</button>
+        <button class="winbtn" type="button" data-close-modal="guideModal">✕</button>
       </div>
       <div class="p-6 max-h-[460px] overflow-y-auto space-y-4">
         <p class="text-[12px] leading-relaxed" style="color:var(--t2)">
@@ -678,7 +271,7 @@
         </div>
       </div>
       <div class="px-6 py-3 border-t flex justify-end" style="border-color:var(--line-2)">
-        <button class="btn btn-primary" onclick="closeModal('guideModal')">Got it!</button>
+        <button class="btn btn-primary" type="button" data-close-modal="guideModal">Got it!</button>
       </div>
     </div>
   </div>
@@ -694,7 +287,7 @@
           </svg>
           <h3 class="text-[14px] font-semibold tracking-tight" style="color:var(--t1)">Shortcuts &amp; Settings</h3>
         </div>
-        <button class="winbtn" onclick="closeModal('settingsModal')">✕</button>
+        <button class="winbtn" type="button" data-close-modal="settingsModal">✕</button>
       </div>
       <div class="p-6 space-y-4 text-[12.5px]">
         <div>
@@ -734,362 +327,23 @@
         </div>
 
         <div class="flex items-center gap-3 pt-1">
+          <input type="checkbox" id="settingShowOverlay" class="rounded accent-emerald-500 cursor-pointer" />
+          <label for="settingShowOverlay" class="cursor-pointer" style="color:var(--t1)">Show floating candidate suggestions tooltip near caret</label>
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
           <input type="checkbox" id="settingSound" class="rounded accent-emerald-500 cursor-pointer" />
           <label for="settingSound" class="cursor-pointer" style="color:var(--t1)">Play subtle chime when toggling transliteration</label>
         </div>
       </div>
       <div class="px-6 py-3 border-t flex justify-end gap-2" style="border-color:var(--line-2)">
-        <button class="btn btn-secondary" onclick="closeModal('settingsModal')">Cancel</button>
-        <button class="btn btn-primary" id="btnSaveSettings" onclick="saveSettingsForm()">Save Changes</button>
+        <button class="btn btn-secondary" type="button" data-close-modal="settingsModal">Cancel</button>
+        <button class="btn btn-primary" id="btnSaveSettings" type="button">Save Changes</button>
       </div>
     </div>
   </div>
 
 </div>
 
-<!-- ======================= INTERACTION SCRIPT ======================= -->
-<script>
-  (function () {
-    const root = document.documentElement;
-    const francoInput = document.getElementById('francoInput');
-    const arabicOutput = document.getElementById('arabicOutput');
-    const statsLabel = document.getElementById('statsLabel');
-    const fontValue = document.getElementById('fontValue');
-    const themeToggle = document.getElementById('themeToggle');
-    const iconMoon = document.getElementById('iconMoon');
-    const iconSun = document.getElementById('iconSun');
-
-    let currentFontSize = 15;
-    let debounceTimer = null;
-    let lastConvertedFranco = '';
-    let transliterateSeq = 0;
-
-    // Initial default text
-    francoInput.value = "3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?\nbghit n3ref wach nta mwaf9 wla la,\n7it l'ordre dyal l'equipe mazal ma wselnach";
-    arabicOutput.innerText = "عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟\nبغيت نعرف واش نتا موافق ولا لا،\nحيت الأوردر ديال الفريق مازال ما وصلناش.";
-    lastConvertedFranco = francoInput.value;
-    updateStats(arabicOutput.innerText);
-
-    // Auto-resize textarea
-    function autoResize() {
-      francoInput.style.height = 'auto';
-      francoInput.style.height = Math.max(84, francoInput.scrollHeight) + 'px';
-    }
-    autoResize();
-
-    // Stats counter
-    function updateStats(text) {
-      const chars = text ? text.length : 0;
-      const words = text && text.trim() ? text.trim().split(/\s+/).length : 0;
-      statsLabel.textContent = `${chars} characters · ${words} words`;
-    }
-
-    // Live transliteration
-    function runTransliterationNow(text) {
-      const seq = ++transliterateSeq;
-      if (!text.trim()) {
-        lastConvertedFranco = text;
-        arabicOutput.innerText = '';
-        updateStats('');
-        return Promise.resolve('');
-      }
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.transliterate_text) {
-        return window.pywebview.api.transliterate_text(text).then((res) => {
-          if (seq === transliterateSeq) {
-            lastConvertedFranco = text;
-            arabicOutput.innerText = res;
-            updateStats(res);
-          }
-          return arabicOutput.innerText;
-        }).catch((err) => {
-          console.error(err);
-          return arabicOutput.innerText;
-        });
-      }
-      return Promise.resolve(arabicOutput.innerText);
-    }
-
-    function triggerTransliterate(isImmediate = false) {
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-      const text = francoInput.value;
-      if (!text.trim()) {
-        runTransliterationNow(text);
-        return;
-      }
-
-      if (isImmediate) {
-        runTransliterationNow(text);
-      } else {
-        debounceTimer = setTimeout(() => {
-          debounceTimer = null;
-          runTransliterationNow(francoInput.value);
-        }, 120);
-      }
-    }
-
-    async function flushAndGetArabicText() {
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-      const currentFranco = francoInput.value;
-      if (!currentFranco.trim()) {
-        return arabicOutput.innerText || '';
-      }
-      if (currentFranco !== lastConvertedFranco) {
-        return await runTransliterationNow(currentFranco);
-      }
-      return arabicOutput.innerText || '';
-    }
-
-    francoInput.addEventListener('input', (e) => {
-      autoResize();
-      triggerTransliterate(false);
-    });
-
-    francoInput.addEventListener('keydown', (e) => {
-      if (e.key === ' ' || e.key === 'Enter') {
-        setTimeout(() => triggerTransliterate(true), 20);
-      }
-    });
-
-    // Insert Arabizi character
-    window.insertFrancoChar = function(char) {
-      const start = francoInput.selectionStart;
-      const end = francoInput.selectionEnd;
-      const val = francoInput.value;
-      francoInput.value = val.substring(0, start) + char + val.substring(end);
-      francoInput.selectionStart = francoInput.selectionEnd = start + 1;
-      francoInput.focus();
-      autoResize();
-      triggerTransliterate(true);
-    };
-
-    // Font Stepper
-    function applyFontSize(size) {
-      currentFontSize = size;
-      fontValue.textContent = String(size);
-      const scale = size / 15;
-      arabicOutput.style.fontSize = (30 * scale).toFixed(2) + 'px';
-      francoInput.style.fontSize = (15 * scale).toFixed(2) + 'px';
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_font_size) {
-        window.pywebview.api.save_font_size(size);
-      }
-    }
-
-    document.getElementById('fontUp').addEventListener('click', () => {
-      if (currentFontSize < 24) applyFontSize(currentFontSize + 1);
-    });
-    document.getElementById('fontDown').addEventListener('click', () => {
-      if (currentFontSize > 12) applyFontSize(currentFontSize - 1);
-    });
-
-    // Theme Toggle
-    function setTheme(theme) {
-      const isLight = theme === 'light';
-      root.setAttribute('data-theme', theme);
-      themeToggle.setAttribute('aria-pressed', String(isLight));
-      themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
-      iconMoon.classList.toggle('hidden', isLight);
-      iconSun.classList.toggle('hidden', !isLight);
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_theme) {
-        window.pywebview.api.save_theme(theme);
-      }
-    }
-
-    themeToggle.addEventListener('click', () => {
-      const current = root.getAttribute('data-theme') || 'dark';
-      setTheme(current === 'dark' ? 'light' : 'dark');
-    });
-
-    // Paste into App button
-    document.getElementById('btnPaste').addEventListener('click', async () => {
-      const text = await flushAndGetArabicText();
-      if (!text || !text.trim()) return;
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.paste_into_app) {
-        await window.pywebview.api.paste_into_app(text);
-      }
-    });
-
-    // Copy button
-    const btnCopy = document.getElementById('btnCopy');
-    const copyLabel = document.getElementById('copyLabel');
-    const copyArLabel = document.getElementById('copyArLabel');
-    let copyResetTimer = null;
-
-    function showCopiedFeedback() {
-      if (copyResetTimer) clearTimeout(copyResetTimer);
-      copyLabel.textContent = 'Copied!';
-      if (copyArLabel) copyArLabel.textContent = 'تم النسخ';
-      copyResetTimer = setTimeout(() => {
-        copyLabel.textContent = 'Copy';
-        if (copyArLabel) copyArLabel.textContent = 'نسخ';
-      }, 1500);
-    }
-
-    btnCopy.addEventListener('click', async () => {
-      const text = await flushAndGetArabicText();
-      if (!text || !text.trim()) return;
-
-      let copied = false;
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_arabic) {
-        try {
-          copied = !!(await window.pywebview.api.copy_arabic(text));
-        } catch (err) {
-          console.error(err);
-        }
-      }
-      if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        } catch (err) {
-          console.error(err);
-        }
-      }
-      if (copied) {
-        showCopiedFeedback();
-      }
-    });
-
-    // Clear button
-    document.getElementById('btnClear').addEventListener('click', () => {
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-      ++transliterateSeq;
-      francoInput.value = '';
-      lastConvertedFranco = '';
-      arabicOutput.innerText = '';
-      autoResize();
-      updateStats('');
-      francoInput.focus();
-    });
-
-    // Window controls
-    document.getElementById('winMinimize').addEventListener('click', () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.minimize) {
-        window.pywebview.api.minimize();
-      }
-    });
-    document.getElementById('winMaximize').addEventListener('click', () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_maximize) {
-        window.pywebview.api.toggle_maximize();
-      }
-    });
-    document.getElementById('winClose').addEventListener('click', () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.hide) {
-        window.pywebview.api.hide();
-      }
-    });
-
-    // Modals
-    window.closeModal = function(id) {
-      document.getElementById(id).classList.remove('active');
-    };
-
-    document.getElementById('btnOpenGuide').addEventListener('click', () => {
-      document.getElementById('guideModal').classList.add('active');
-    });
-
-    document.getElementById('btnOpenSettings').addEventListener('click', () => {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.get_config) {
-        window.pywebview.api.get_config().then((cfg) => {
-          if (cfg.toggle_hotkey) document.getElementById('settingToggleHotkey').value = cfg.toggle_hotkey;
-          if (cfg.clavier_hotkey) document.getElementById('settingClavierHotkey').value = cfg.clavier_hotkey;
-          if (cfg.preferred_provider) document.getElementById('settingProvider').value = cfg.preferred_provider;
-          document.getElementById('settingSound').checked = !!cfg.sound_feedback;
-          document.getElementById('settingsModal').classList.add('active');
-        });
-      } else {
-        document.getElementById('settingsModal').classList.add('active');
-      }
-    });
-
-    window.saveSettingsForm = function() {
-      const data = {
-        toggle_hotkey: document.getElementById('settingToggleHotkey').value,
-        clavier_hotkey: document.getElementById('settingClavierHotkey').value,
-        preferred_provider: document.getElementById('settingProvider').value,
-        sound_feedback: document.getElementById('settingSound').checked
-      };
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_settings) {
-        window.pywebview.api.save_settings(data).then(() => {
-          closeModal('settingsModal');
-        });
-      } else {
-        closeModal('settingsModal');
-      }
-    };
-
-    // Global keyboard shortcuts in Clavier window
-    window.addEventListener('keydown', (e) => {
-      const guide = document.getElementById('guideModal');
-      const settings = document.getElementById('settingsModal');
-      const modalOpen = guide.classList.contains('active') || settings.classList.contains('active');
-
-      if (e.key === 'Escape') {
-        if (guide.classList.contains('active')) {
-          guide.classList.remove('active');
-          return;
-        }
-        if (settings.classList.contains('active')) {
-          settings.classList.remove('active');
-          return;
-        }
-        if (window.pywebview && window.pywebview.api && window.pywebview.api.hide) {
-          window.pywebview.api.hide();
-        }
-        return;
-      }
-
-      if (modalOpen) return;
-
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        document.getElementById('btnPaste').click();
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
-        if (document.activeElement !== francoInput) {
-          e.preventDefault();
-          document.getElementById('btnPaste').click();
-        }
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-        const hasDocSelection = !!(window.getSelection && window.getSelection().toString());
-        const hasInputSelection = document.activeElement === francoInput &&
-          francoInput.selectionStart !== francoInput.selectionEnd;
-        if (!hasDocSelection && !hasInputSelection) {
-          e.preventDefault();
-          btnCopy.click();
-        }
-      }
-    });
-
-    // Sync state from backend when ready
-    window.addEventListener('pywebviewready', function() {
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.get_config) {
-        window.pywebview.api.get_config().then((cfg) => {
-          if (cfg.theme) setTheme(cfg.theme);
-          if (cfg.clavier_font_size) applyFontSize(cfg.clavier_font_size);
-          if (cfg.version) {
-            document.querySelectorAll('.app-version-chip').forEach(el => {
-              el.textContent = 'v' + cfg.version;
-            });
-          }
-        });
-      }
-    });
-
-  })();
-</script>
 </body>
 </html>

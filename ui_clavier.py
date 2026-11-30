@@ -1,82 +1,41 @@
 """
 Clavier Arabe Pop-up Window - Obsidian / Fluent Design powered by Edge WebView2.
-Matches the official Yamli Everywhere HTML/CSS design specs:
-- Custom titlebar with brand badge, version tag, and window controls (minimize, maximize, close)
-- Toolbar with Online Engine status, font size stepper (A- 15 A+), theme toggle, and guide/settings links
-- Action row: "Paste into App [Ctrl+V]", "Copy", "Clear"
-- Dual-card editor: Franco/Arabizi input with instant conversion to elegant RTL Arabic
-- Middle divider with [SPACE] CONVERTED TO ARABIC badge
-- Card footer with inline Arabizi cheatsheet and live character/word statistics
-- Bottom status bar with keycap shortcut indicators
-- Built-in Arabizi numbers guide and Settings modals
+Uses pre-compiled static CSS/JS with strict CSP, centralized 64-bit safe Win32
+prototypes, and event-driven SetWinEventHook foreground window tracking.
 """
 
-import os
-from pathlib import Path
 import ctypes
 from ctypes import wintypes
-import time
+import json
+import os
+from pathlib import Path
+import sys
 import threading
-from typing import Optional, Callable, Dict, Any
+import time
+from typing import Any, Callable, Dict, Optional
 import webview
 
+from config import APP_VERSION, config
 from engine import YamliEngine
-from config import config, APP_VERSION
-from hook_manager import INPUT, INPUT_KEYBOARD, KEYEVENTF_KEYUP, VK_CONTROL, send_inputs_atomic
+from win32_utils import (
+    CF_UNICODETEXT,
+    EVENT_SYSTEM_FOREGROUND,
+    GMEM_MOVEABLE,
+    GWL_STYLE,
+    INPUT,
+    INPUT_KEYBOARD,
+    KEYEVENTF_KEYUP,
+    SW_RESTORE,
+    VK_CONTROL,
+    WINEVENT_OUTOFCONTEXT,
+    WINEVENTPROC,
+    WM_QUIT,
+    WS_THICKFRAME,
+    kernel32,
+    send_inputs_atomic,
+    user32,
+)
 
-user32 = ctypes.windll.user32
-kernel32 = ctypes.windll.kernel32
-
-# Explicit 64-bit safe Win32 prototypes (prevents HGLOBAL/LPVOID pointer truncation)
-kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
-kernel32.GlobalAlloc.restype = ctypes.c_void_p
-kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
-kernel32.GlobalLock.restype = ctypes.c_void_p
-kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
-kernel32.GlobalUnlock.restype = wintypes.BOOL
-kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
-kernel32.GlobalFree.restype = ctypes.c_void_p
-kernel32.GetCurrentThreadId.argtypes = []
-kernel32.GetCurrentThreadId.restype = wintypes.DWORD
-
-user32.OpenClipboard.argtypes = [wintypes.HWND]
-user32.OpenClipboard.restype = wintypes.BOOL
-user32.EmptyClipboard.argtypes = []
-user32.EmptyClipboard.restype = wintypes.BOOL
-user32.SetClipboardData.argtypes = [wintypes.UINT, ctypes.c_void_p]
-user32.SetClipboardData.restype = ctypes.c_void_p
-user32.CloseClipboard.argtypes = []
-user32.CloseClipboard.restype = wintypes.BOOL
-
-user32.GetForegroundWindow.argtypes = []
-user32.GetForegroundWindow.restype = wintypes.HWND
-user32.SetForegroundWindow.argtypes = [wintypes.HWND]
-user32.SetForegroundWindow.restype = wintypes.BOOL
-user32.BringWindowToTop.argtypes = [wintypes.HWND]
-user32.BringWindowToTop.restype = wintypes.BOOL
-user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
-user32.ShowWindow.restype = wintypes.BOOL
-user32.IsWindow.argtypes = [wintypes.HWND]
-user32.IsWindow.restype = wintypes.BOOL
-user32.IsWindowVisible.argtypes = [wintypes.HWND]
-user32.IsWindowVisible.restype = wintypes.BOOL
-user32.IsIconic.argtypes = [wintypes.HWND]
-user32.IsIconic.restype = wintypes.BOOL
-user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
-user32.GetWindowThreadProcessId.restype = wintypes.DWORD
-user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
-user32.GetClassNameW.restype = ctypes.c_int
-user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
-user32.AttachThreadInput.restype = wintypes.BOOL
-user32.MapVirtualKeyW.argtypes = [wintypes.UINT, wintypes.UINT]
-user32.MapVirtualKeyW.restype = wintypes.UINT
-
-# Win32 Constants
-GWL_STYLE = -16
-WS_THICKFRAME = 0x00040000
-SW_RESTORE = 9
-CF_UNICODETEXT = 13
-GMEM_MOVEABLE = 0x0002
 VK_V = 0x56
 
 IGNORED_WINDOW_CLASSES = {
@@ -96,7 +55,6 @@ def set_clipboard_text(text: str) -> bool:
 
     text_bytes = (text + "\0").encode("utf-16le")
 
-    # Retry briefly in case clipboard is transiently locked by another process
     opened = False
     for _ in range(8):
         if user32.OpenClipboard(None):
@@ -121,7 +79,6 @@ def set_clipboard_text(text: str) -> bool:
 
             if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
                 raise OSError("SetClipboardData failed")
-            # Ownership of h_mem transfers to Windows upon SetClipboardData success
             h_mem = None
             return True
         except Exception as e:
@@ -131,7 +88,6 @@ def set_clipboard_text(text: str) -> bool:
         finally:
             user32.CloseClipboard()
 
-    # Fallback via pywin32 if available
     try:
         import win32clipboard
         import win32con
@@ -160,7 +116,6 @@ def _force_foreground(target_hwnd: int) -> bool:
     if user32.GetForegroundWindow() == target_hwnd:
         return True
 
-    # Attach thread input to bypass Windows focus-stealing restrictions when needed
     fg_hwnd = user32.GetForegroundWindow()
     target_tid = user32.GetWindowThreadProcessId(target_hwnd, None)
     fg_tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
@@ -184,7 +139,7 @@ def _force_foreground(target_hwnd: int) -> bool:
     return user32.GetForegroundWindow() == target_hwnd
 
 
-def _send_ctrl_v():
+def _send_ctrl_v() -> None:
     """Dispatches an atomic Ctrl+V keystroke via Win32 SendInput."""
     scan_ctrl = user32.MapVirtualKeyW(VK_CONTROL, 0)
     scan_v = user32.MapVirtualKeyW(VK_V, 0)
@@ -209,8 +164,17 @@ def refine_arabic_punctuation(text: str) -> str:
     return text.replace("?", "؟").replace(",", "،").replace(";", "؛")
 
 
+def _resolve_asset_html() -> Path:
+    base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+    asset_html = base_dir / "assets" / "clavier.html"
+    if not asset_html.exists():
+        raise FileNotFoundError(f"Clavier UI asset not found: {asset_html}")
+    return asset_html.resolve()
+
+
 class ClavierJsApi:
     """JavaScript API bridge exposed to the WebView."""
+
     def __init__(
         self,
         transliterate_fn: Callable[[str], str],
@@ -222,7 +186,7 @@ class ClavierJsApi:
         get_config_fn: Callable[[], Dict[str, Any]],
         minimize_fn: Callable[[], None],
         toggle_maximize_fn: Callable[[], None],
-        hide_fn: Callable[[], None]
+        hide_fn: Callable[[], None],
     ):
         self._transliterate_fn = transliterate_fn
         self._paste_fn = paste_fn
@@ -236,43 +200,33 @@ class ClavierJsApi:
         self._hide_fn = hide_fn
 
     def transliterate_text(self, text: str) -> str:
-        """Transliterates multi-line Franco text to Arabic."""
         return self._transliterate_fn(text)
 
     def copy_arabic(self, text: str) -> bool:
-        """Copies the Arabic text to the clipboard."""
         return self._copy_fn(text)
 
     def paste_into_app(self, text: str) -> bool:
-        """Copies text, hides window, switches to previous app, and pastes via Ctrl+V."""
         return self._paste_fn(text)
 
     def save_font_size(self, size: int):
-        """Updates and persists the font size."""
         self._save_font_size_fn(size)
 
     def save_theme(self, theme: str):
-        """Updates and persists the theme."""
         self._save_theme_fn(theme)
 
     def get_config(self) -> Dict[str, Any]:
-        """Returns the current application settings to the frontend."""
         return self._get_config_fn()
 
     def save_settings(self, settings_dict: Dict[str, Any]):
-        """Persists updated settings from the settings modal."""
         self._save_settings_fn(settings_dict)
 
     def minimize(self):
-        """Minimizes the window."""
         self._minimize_fn()
 
     def toggle_maximize(self):
-        """Toggles between maximized and restored window states."""
         self._toggle_maximize_fn()
 
     def hide(self):
-        """Hides the window to the tray."""
         self._hide_fn()
 
 
@@ -281,7 +235,7 @@ class ClavierArabeWindow:
         self,
         engine: YamliEngine,
         on_settings_saved_callback: Optional[Callable[[], None]] = None,
-        on_theme_changed_callback: Optional[Callable[[str], None]] = None
+        on_theme_changed_callback: Optional[Callable[[str], None]] = None,
     ):
         self.engine = engine
         self.on_settings_saved_callback = on_settings_saved_callback
@@ -291,11 +245,10 @@ class ClavierArabeWindow:
         self._hwnd = 0
         self._own_pid = os.getpid()
         self.is_quitting = False
+        self._fg_thread_id = 0
+        self._fg_hook_proc = None
 
-        # Locate HTML asset
-        asset_html = Path(__file__).parent / "assets" / "clavier.html"
-        if not asset_html.exists():
-            asset_html = Path.home() / "Downloads" / "yamli_UI_v2.html"
+        asset_html = _resolve_asset_html()
 
         self.api = ClavierJsApi(
             transliterate_fn=self._transliterate_text,
@@ -307,26 +260,32 @@ class ClavierArabeWindow:
             get_config_fn=self._get_config,
             minimize_fn=self._minimize,
             toggle_maximize_fn=self._toggle_maximize,
-            hide_fn=self.hide
+            hide_fn=self.hide,
         )
 
-        # Create webview window
         self.window = webview.create_window(
             title=f"Yamli - Clavier Arabe v{APP_VERSION}",
-            url=str(asset_html.resolve()),
+            url=str(asset_html),
             js_api=self.api,
             width=1000,
             height=720,
             min_size=(800, 560),
             frameless=True,
-            easy_drag=False  # Handled natively by .pywebview-drag-region
+            easy_drag=False,
         )
 
         self.window.events.loaded += self._on_loaded
         self.window.events.closing += self._on_closing
 
-        # Track external foreground window so Paste into App works even without Alt+Y
-        self._fg_thread = threading.Thread(target=self._track_foreground_loop, daemon=True)
+        # Seed initial external foreground window before Clavier takes focus
+        cur_fg = user32.GetForegroundWindow() or 0
+        if self._is_valid_external_window(cur_fg):
+            self.last_external_hwnd = cur_fg
+
+        # Event-driven foreground tracking via SetWinEventHook (zero idle polling)
+        self._fg_thread = threading.Thread(
+            target=self._run_foreground_hook_loop, daemon=True, name="yamli-fg-hook"
+        )
         self._fg_thread.start()
 
     def _is_valid_external_window(self, hwnd: int) -> bool:
@@ -342,20 +301,41 @@ class ClavierArabeWindow:
         user32.GetClassNameW(hwnd, class_buf, 256)
         return class_buf.value not in IGNORED_WINDOW_CLASSES
 
-    def _track_foreground_loop(self):
-        while not self.is_quitting:
+    def _run_foreground_hook_loop(self) -> None:
+        self._fg_thread_id = kernel32.GetCurrentThreadId()
+
+        def _on_win_event(hWinEventHook, event, hwnd, idObject, idChild, dwEventThread, dwmsEventTime):
             try:
-                cur = user32.GetForegroundWindow()
-                if self._is_valid_external_window(cur):
-                    self.last_external_hwnd = cur
+                if hwnd and self._is_valid_external_window(hwnd):
+                    self.last_external_hwnd = hwnd
             except Exception:
                 pass
-            time.sleep(0.2)
+
+        # Keep strong reference to prevent GC of the C callback
+        self._fg_hook_proc = WINEVENTPROC(_on_win_event)
+        hook_handle = user32.SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            self._fg_hook_proc,
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT,
+        )
+        if not hook_handle:
+            return
+
+        msg = wintypes.MSG()
+        try:
+            while not self.is_quitting and user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
+        finally:
+            user32.UnhookWinEvent(hook_handle)
 
     def _on_loaded(self):
         try:
             self._hwnd = self.window.native.Handle.ToInt64()
-            # Enable WS_THICKFRAME for native Windows snap and resize handles
             style = user32.GetWindowLongW(self._hwnd, GWL_STYLE)
             user32.SetWindowLongW(self._hwnd, GWL_STYLE, style | WS_THICKFRAME)
         except Exception as e:
@@ -371,7 +351,8 @@ class ClavierArabeWindow:
         try:
             if not text.strip():
                 return ""
-            raw = self.engine.transliterate_text_block(text)
+            provider = config.get("preferred_provider", "yamli")
+            raw = self.engine.transliterate_text_block(text, preferred_provider=provider)
             return refine_arabic_punctuation(raw)
         except Exception as e:
             print(f"[Clavier] Transliterate error: {e}")
@@ -388,7 +369,6 @@ class ClavierArabeWindow:
         def _do_paste():
             self.hide()
 
-            # Wait until our Clavier window is actually no longer foreground
             deadline = time.time() + 0.5
             while time.time() < deadline:
                 cur = user32.GetForegroundWindow()
@@ -396,11 +376,9 @@ class ClavierArabeWindow:
                     break
                 time.sleep(0.015)
 
-            # Focus the tracked external window if valid and not already focused
             if self._is_valid_external_window(target_hwnd):
                 _force_foreground(target_hwnd)
 
-            # Allow target app edit control to finish gaining focus
             time.sleep(0.14)
             _send_ctrl_v()
 
@@ -422,8 +400,10 @@ class ClavierArabeWindow:
             "toggle_hotkey": config.get("toggle_hotkey", "Ctrl+Space"),
             "clavier_hotkey": config.get("clavier_hotkey", "Alt+Y"),
             "preferred_provider": config.get("preferred_provider", "yamli"),
+            "show_overlay": config.get("show_overlay", True),
             "sound_feedback": config.get("sound_feedback", True),
-            "version": APP_VERSION
+            "is_online": self.engine.is_online(),
+            "version": APP_VERSION,
         }
 
     def _save_settings(self, settings_dict: Dict[str, Any]):
@@ -455,17 +435,26 @@ class ClavierArabeWindow:
         if previous_hwnd and self._is_valid_external_window(previous_hwnd):
             self.last_external_hwnd = previous_hwnd
         else:
-            cur = user32.GetForegroundWindow()
+            cur = user32.GetForegroundWindow() or 0
             if self._is_valid_external_window(cur):
                 self.last_external_hwnd = cur
 
         try:
             self.window.show()
             self.window.restore()
-            self.window.focus()
+            if self._hwnd:
+                _force_foreground(self._hwnd)
             self.window.evaluate_js("document.getElementById('francoInput')?.focus();")
         except Exception as e:
             print(f"[Clavier] Show error: {e}")
+
+    def open_settings(self):
+        """Shows Clavier Arabe window and opens its unified Settings modal."""
+        self.show()
+        try:
+            self.window.evaluate_js("window.openSettingsModal && window.openSettingsModal();")
+        except Exception as e:
+            print(f"[Clavier] Open settings error: {e}")
 
     def hide(self):
         """Hides the window to the tray."""
@@ -475,10 +464,21 @@ class ClavierArabeWindow:
             print(f"[Clavier] Hide error: {e}")
 
     def apply_theme(self, theme: Optional[str] = None):
-        """Updates the HTML theme attribute."""
+        """Updates the HTML theme safely."""
         t = theme or config.get("theme", "dark")
         try:
-            self.window.evaluate_js(f"document.documentElement.setAttribute('data-theme', '{t}');")
+            self.window.evaluate_js(f"window.applyThemeUI && window.applyThemeUI({json.dumps(t)});")
+        except Exception:
+            pass
+
+    def update_engine_status(self):
+        """Updates the UI engine status badge from current config/engine state."""
+        provider = config.get("preferred_provider", "yamli")
+        online = self.engine.is_online()
+        try:
+            self.window.evaluate_js(
+                f"window.updateEngineBadge && window.updateEngineBadge({json.dumps(provider)}, {json.dumps(online)});"
+            )
         except Exception:
             pass
 
@@ -487,8 +487,13 @@ class ClavierArabeWindow:
         webview.start()
 
     def destroy(self):
-        """Closes and destroys the window on app exit."""
+        """Closes the foreground hook and destroys the window on app exit."""
         self.is_quitting = True
+        if self._fg_thread_id:
+            try:
+                user32.PostThreadMessageW(self._fg_thread_id, WM_QUIT, 0, 0)
+            except Exception:
+                pass
         try:
             self.window.destroy()
         except Exception:

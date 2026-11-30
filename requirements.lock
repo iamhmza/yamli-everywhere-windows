@@ -1,0 +1,9 @@
+# Pinned runtime dependencies for reproducible builds
+pillow==13.0.0
+pynput==1.8.2
+pystray==0.19.5
+pywebview==6.2.1
+pywin32==312
+pywin32-ctypes==0.2.3
+requests==2.32.3
+typing_extensions==4.16.0

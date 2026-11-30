@@ -1,0 +1,186 @@
+"""
+Unit tests for Yamli Everywhere core modules (engine, config, hook, tray, UIA, Win32).
+"""
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import unittest
+from unittest.mock import MagicMock, patch
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import config as config_mod  # noqa: E402
+from engine import FAILURE_THRESHOLD, YamliEngine  # noqa: E402
+from hook_manager import HookManager, VK_F7, VK_F8, VK_SPACE  # noqa: E402
+from ui_clavier import refine_arabic_punctuation, set_clipboard_text  # noqa: E402
+from ui_tray import TrayManager  # noqa: E402
+from uia_utils import get_uia_caret_position, is_uia_password_focused  # noqa: E402
+from win32_utils import is_webview2_installed  # noqa: E402
+
+
+class TestYamliEngine(unittest.TestCase):
+    def setUp(self):
+        self.engine = YamliEngine(max_cache_size=3)
+
+    def tearDown(self):
+        self.engine.shutdown()
+
+    def test_instant_transliterate_common_and_rules(self):
+        self.assertEqual(self.engine.instant_transliterate("salam")[0], "سلام")
+        self.assertEqual(self.engine.instant_transliterate("3afak")[0], "عافاك")
+        self.assertEqual(self.engine.instant_transliterate(""), [])
+
+    def test_offline_provider_makes_zero_network_calls(self):
+        with patch.object(self.engine, "_query_yamli") as m_yamli, patch.object(
+            self.engine, "_query_google"
+        ) as m_google:
+            res = self.engine.transliterate("mar7aba", preferred_provider="offline")
+            self.assertEqual(res[0], "مرحبا")
+            m_yamli.assert_not_called()
+            m_google.assert_not_called()
+
+    def test_stale_client_recursion_bounded_to_one_retry(self):
+        fake_resp = MagicMock()
+        fake_resp.status_code = 200
+        fake_resp.json.return_value = {"staleClient": True, "serverBuild": "9999", "r": ""}
+        fake_session = MagicMock()
+        fake_session.get.return_value = fake_resp
+
+        with patch.object(self.engine, "_get_session", return_value=fake_session):
+            res = self.engine._query_yamli("salam")
+            self.assertEqual(res, [])
+            self.assertEqual(fake_session.get.call_count, 2)
+            self.assertEqual(self.engine.server_build, "9999")
+
+    def test_circuit_breaker_opens_after_failures(self):
+        with patch.object(self.engine, "_query_yamli", return_value=[]) as m_yamli, patch.object(
+            self.engine, "_query_google", return_value=[]
+        ):
+            for i in range(FAILURE_THRESHOLD):
+                self.engine.transliterate(f"word{i}", preferred_provider="yamli")
+            self.assertFalse(self.engine.is_online())
+
+            calls_before = m_yamli.call_count
+            self.engine.transliterate("word_after", preferred_provider="yamli")
+            self.assertEqual(m_yamli.call_count, calls_before)
+
+    def test_lru_cache_eviction(self):
+        for word in ["w1", "w2", "w3", "w4"]:
+            self.engine.transliterate(word, preferred_provider="offline")
+        self.assertEqual(len(self.engine.cache), 3)
+        self.assertNotIn(("offline", "w1"), self.engine.cache)
+        self.assertIn(("offline", "w4"), self.engine.cache)
+
+    def test_text_block_preserves_urls_and_numbers(self):
+        text = "salam 123 https://example.com/a?b=1 mar7aba!"
+        with patch.object(self.engine, "_query_yamli") as m_yamli:
+            out = self.engine.transliterate_text_block(text, preferred_provider="offline")
+            m_yamli.assert_not_called()
+        self.assertIn("سلام", out)
+        self.assertIn("123", out)
+        self.assertIn("https://example.com/a?b=1", out)
+        self.assertIn("مرحبا", out)
+
+    def test_shutdown_closes_tracked_sessions(self):
+        mock_sess = MagicMock()
+        self.engine._sessions.append(mock_sess)
+        self.engine.shutdown()
+        mock_sess.close.assert_called_once()
+        self.assertEqual(self.engine._sessions, [])
+
+
+class TestConfigThreadSafety(unittest.TestCase):
+    def test_defaults_atomic_save_and_concurrency(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orig_file = config_mod.CONFIG_FILE
+            config_mod.CONFIG_FILE = Path(tmp) / "config.json"
+            try:
+                cfg = config_mod.Config()
+                self.assertIn("1password.exe", cfg.get("excluded_processes"))
+                errors = []
+
+                def writer(idx):
+                    try:
+                        for j in range(10):
+                            cfg.set(f"k_{idx}", j)
+                            _ = cfg.get(f"k_{idx}")
+                    except Exception as exc:
+                        errors.append(exc)
+
+                threads = [threading.Thread(target=writer, args=(i,)) for i in range(4)]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join()
+                self.assertEqual(errors, [])
+
+                # Verify valid JSON and zero leftover temp files
+                parsed = json.loads(config_mod.CONFIG_FILE.read_text(encoding="utf-8"))
+                self.assertEqual(parsed["k_0"], 9)
+                leftovers = [p for p in Path(tmp).iterdir() if p.name.startswith(".config_")]
+                self.assertEqual(leftovers, [])
+            finally:
+                config_mod.CONFIG_FILE = orig_file
+
+
+class TestHookAndTray(unittest.TestCase):
+    def setUp(self):
+        self.hook = HookManager(
+            engine=MagicMock(),
+            overlay=MagicMock(),
+            toast=MagicMock(),
+        )
+
+    def test_toggle_hotkeys(self):
+        with patch.object(config_mod.config, "get", return_value="Ctrl+Space"):
+            self.assertTrue(self.hook._matches_toggle_hotkey(VK_SPACE, True, False, False))
+            self.assertFalse(self.hook._matches_toggle_hotkey(VK_SPACE, True, True, False))
+        with patch.object(config_mod.config, "get", return_value="F8"):
+            self.assertTrue(self.hook._matches_toggle_hotkey(VK_F8, False, False, False))
+
+    def test_clavier_hotkeys_including_win_y(self):
+        with patch.object(config_mod.config, "get", return_value="Win+Y"):
+            self.assertTrue(self.hook._matches_clavier_hotkey(0x59, False, False, False, win=True))
+            self.assertFalse(self.hook._matches_clavier_hotkey(0x59, False, True, False, win=False))
+        with patch.object(config_mod.config, "get", return_value="F7"):
+            self.assertTrue(self.hook._matches_clavier_hotkey(VK_F7, False, False, False, win=False))
+
+    def test_tray_initializes_from_enabled_by_default(self):
+        noop = lambda *a: None
+        with patch.object(config_mod.config, "get", return_value=False):
+            tray = TrayManager(noop, noop, noop, noop, noop)
+            self.assertFalse(tray.is_active)
+
+
+class TestClavierAndPlatformHelpers(unittest.TestCase):
+    def test_refine_arabic_punctuation(self):
+        self.assertEqual(refine_arabic_punctuation("سلام, كيف حالك?;"), "سلام، كيف حالك؟؛")
+
+    def test_clipboard_roundtrip(self):
+        import win32clipboard
+        import win32con
+
+        sample = "مرحبا بالعالم ١٢٣"
+        self.assertTrue(set_clipboard_text(sample))
+        win32clipboard.OpenClipboard()
+        try:
+            got = win32clipboard.GetClipboardData(win32con.CF_UNICODETEXT)
+        finally:
+            win32clipboard.CloseClipboard()
+        self.assertEqual(got, sample)
+        self.assertFalse(set_clipboard_text(""))
+
+    def test_webview2_and_uia_helpers_safe(self):
+        self.assertTrue(is_webview2_installed())
+        self.assertIsInstance(is_uia_password_focused(), bool)
+        caret = get_uia_caret_position()
+        self.assertTrue(caret is None or (isinstance(caret, tuple) and len(caret) == 2))
+
+
+if __name__ == "__main__":
+    unittest.main()

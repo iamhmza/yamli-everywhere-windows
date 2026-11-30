@@ -24,7 +24,7 @@ class TrayManager:
         self.on_toggle_theme = on_toggle_theme
         self.on_quit = on_quit
 
-        self.is_active = True
+        self.is_active = bool(config.get("enabled_by_default", True))
         self.icon: Optional[pystray.Icon] = None
         self._thread: Optional[threading.Thread] = None
 
