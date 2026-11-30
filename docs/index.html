@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yamli Everywhere — Type Arabic in Franco Anywhere on Windows</title>
+  <meta
+    name="description"
+    content="System-wide Arabic transliteration and Clavier Arabe for Windows 10 and 11. Write Franco-Arabic in any app and convert it instantly with Space."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ======================= STICKY NAVBAR ======================= -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Yamli Everywhere Home">
+        <span class="brand-mark" aria-hidden="true">ع</span>
+        <span class="brand-text">
+          <span class="brand-name">Yamli Everywhere</span>
+          <span class="chip">v0.2.0</span>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#previews">Previews</a>
+        <a href="#requirements">Requirements</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="icon-btn"
+          id="themeToggle"
+          aria-label="Switch to light theme"
+          aria-pressed="false"
+          title="Toggle dark or light theme"
+        >
+          <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M20 14.4A8.4 8.4 0 019.6 4a8.4 8.4 0 1010.4 10.4z"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <svg id="iconSun" class="is-hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" />
+            <path
+              d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+
+        <a
+          class="btn btn-primary btn-sm header-download"
+          href="https://github.com/iamhmza/yamli-everywhere-windows/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Download
+        </a>
+
+        <button
+          type="button"
+          class="icon-btn mobile-menu-btn"
+          id="mobileMenuBtn"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer is-hidden" id="mobileDrawer">
+      <nav class="container mobile-nav-links" aria-label="Mobile navigation">
+        <a href="#features">Features</a>
+        <a href="#previews">UI Previews</a>
+        <a href="#requirements">System Requirements</a>
+        <a href="#faq">FAQ</a>
+        <a
+          class="btn btn-primary"
+          href="https://github.com/iamhmza/yamli-everywhere-windows/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Download for Windows
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ======================= HERO SECTION ======================= -->
+    <section class="hero" id="top">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Windows 10 &amp; 11 · v0.2.0 · MIT License</span>
+          </div>
+
+          <h1>
+            Write Arabic phonetically in <span class="accent-gradient">any Windows app.</span>
+          </h1>
+          <p class="hero-ar" dir="rtl" lang="ar">
+            يملي في كل مكان — اكتب بالفرانكو واضغط مسافة في أي تطبيق على ويندوز
+          </p>
+          <p class="hero-lead">
+            <strong>Yamli Everywhere</strong> brings smart Franco-Arabic transliteration and a built-in Clavier Arabe
+            directly to Notepad, Chrome, Edge, WhatsApp, Discord, Word, and VS Code — with zero focus stealing and offline
+            fallback.
+          </p>
+
+          <div class="hero-cta-row">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/iamhmza/yamli-everywhere-windows/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17.5v1.3A2.2 2.2 0 006.2 21h11.6a2.2 2.2 0 002.2-2.2v-1.3"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Download for Windows</span>
+            </a>
+
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/iamhmza/yamli-everywhere-windows"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 00-1.3-3.2 4.2 4.2 0 00-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 00-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 00-.1 3.2A4.6 4.6 0 004 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>View on GitHub</span>
+            </a>
+          </div>
+
+          <p class="hero-meta">
+            <span>Portable ZIP &amp; Per-User Installer</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>No Admin Required</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>QWERTY &amp; AZERTY</span>
+          </p>
+        </div>
+
+        <!-- Interactive Hero Window Preview -->
+        <div class="hero-demo-wrap">
+          <div class="app-mockup">
+            <div class="mock-chrome">
+              <div class="mock-brand">
+                <span class="brand-mark brand-mark-sm" aria-hidden="true">ع</span>
+                <span class="mock-title">Yamli</span>
+                <span class="mock-divider"></span>
+                <span class="mock-sub">Clavier Arabe</span>
+                <span class="chip">v0.2.0</span>
+              </div>
+              <div class="mock-winbtns" aria-hidden="true">
+                <span>—</span>
+                <span>□</span>
+                <span class="win-close">✕</span>
+              </div>
+            </div>
+
+            <div class="mock-toolbar">
+              <div class="engine-pill">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span>Interactive Demo</span>
+              </div>
+              <div class="sample-chips" role="group" aria-label="Try sample Franco phrases">
+                <button type="button" class="sample-chip" data-sample="salam, kifak? inshallah tamam">salam</button>
+                <button type="button" class="sample-chip" data-sample="mar7aba 7abibi, chokran ktir">mar7aba</button>
+                <button type="button" class="sample-chip" data-sample="3afak sba7 el 5ir">3afak</button>
+              </div>
+            </div>
+
+            <div class="mock-editor">
+              <label class="sr-only" for="heroDemoInput">Try typing Franco-Arabic</label>
+              <textarea
+                id="heroDemoInput"
+                class="demo-franco"
+                rows="2"
+                spellcheck="false"
+                dir="ltr"
+                placeholder="Type Franco here... e.g. mar7aba, kifak? chokran"
+              >salam 7abibi, kifak? inshallah tamam</textarea>
+
+              <div class="conversion-seam">
+                <span class="space-badge">␣ SPACE</span>
+                <span class="seam-text">CONVERTED TO ARABIC</span>
+                <span class="seam-line" aria-hidden="true"></span>
+              </div>
+
+              <div class="arabic-output-box">
+                <p id="heroDemoOutput" class="demo-arabic" dir="rtl" lang="ar">
+                  سلام حبيبي، كيفك؟ إن شاء الله تمام
+                </p>
+              </div>
+
+              <div class="mock-footer">
+                <div class="arabizi-hints" aria-hidden="true">
+                  <span>3 = ع</span>
+                  <span>7 = ح</span>
+                  <span>2 = ء</span>
+                  <span>9 = ص</span>
+                  <span>5 = خ</span>
+                </div>
+                <span id="heroDemoStats" class="demo-stats">34 chars · 6 words · RTL auto</span>
+              </div>
+            </div>
+
+            <div class="mock-statusbar">
+              <span><span class="status-dot-sm" aria-hidden="true"></span> Live Rules Preview</span>
+              <span class="kbd-hints">
+                <span class="kbd">Ctrl+Space</span> Toggle
+                <span class="kbd">Alt+Y</span> Clavier
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= KEY FEATURES ======================= -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Built for Speed &amp; Privacy</span>
+          <h2>Everything you need to type Arabic effortlessly</h2>
+          <p>
+            Designed natively for Windows so you never have to switch OS keyboard layouts or keep a browser tab open.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M13 2L4.5 13.5h6L9.5 22 19.5 10.5h-6L13 2z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <h3>System-Wide Inline Replacement</h3>
+            <p>
+              Type Franco-Arabic in any app and hit <span class="kbd">Space</span>. A serialized
+              <code>SendInput</code> queue cleanly replaces Latin characters with Arabic script.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8" />
+                <path d="M7 10h4M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+            <h3>Non-Activating Caret Overlay</h3>
+            <p>
+              A sleek candidate bar floats near your cursor using Win32 and Windows UI Automation without stealing focus.
+              Pick alternates anytime with <span class="kbd">Alt+1</span>–<span class="kbd">9</span>.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+                <path
+                  d="M6.5 10h1M10 10h1M13.5 10h1M17 10h1M7.5 14h9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <h3>QWERTY, AZERTY &amp; Arabizi</h3>
+            <p>
+              Layout-aware translation via Win32 <code>ToUnicodeEx</code> handles AZERTY keyboards, Shift symbols, and
+              phonetic digits (<code>2</code>, <code>3</code>, <code>5</code>, <code>6</code>, <code>7</code>,
+              <code>8</code>, <code>9</code>) seamlessly.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-2M14 3h7v7M10 14L21 3"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <h3>Clavier Arabe Pop-Up</h3>
+            <p>
+              Press <span class="kbd">Alt+Y</span> to compose multi-line Arabic in a dedicated Edge WebView2 window with
+              font scaling, dark/light themes, and 1-click <strong>Paste into App</strong>.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <h3>3-Tier Engine &amp; Offline Mode</h3>
+            <p>
+              Combines the Yamli API, Google Input Tools fallback, a 5,000-entry LRU cache, an offline circuit breaker,
+              and a dedicated offline dictionary mode.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <path d="M9.5 12l1.8 1.8 3.5-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+            <h3>Password-Safe &amp; Quiet Tray</h3>
+            <p>
+              Automatically skips Win32 and browser password fields plus password managers (1Password, Bitwarden,
+              KeePass), runs silently in the system tray, and enforces single-instance IPC.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= UI PREVIEWS ======================= -->
+    <section class="section section-alt" id="previews">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Designed for Windows 10 &amp; 11</span>
+          <h2>Interface Previews</h2>
+          <p>
+            Inspect the Clavier Arabe editor, the inline floating suggestion bar, and the unified Shortcuts &amp; Settings
+            modal.
+          </p>
+        </div>
+
+        <div class="preview-tabs" role="tablist" aria-label="Application UI Previews">
+          <button
+            type="button"
+            class="tab-btn is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-clavier"
+            id="tab-clavier"
+          >
+            Clavier Arabe Window
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-overlay"
+            id="tab-overlay"
+          >
+            Floating Caret Overlay
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-settings"
+            id="tab-settings"
+          >
+            Shortcuts &amp; Settings
+          </button>
+        </div>
+
+        <div class="preview-stage">
+          <!-- Panel 1: Clavier Arabe -->
+          <div class="tab-panel is-active" role="tabpanel" id="panel-clavier" aria-labelledby="tab-clavier">
+            <div class="window-frame">
+              <div class="mock-chrome">
+                <div class="mock-brand">
+                  <span class="brand-mark brand-mark-sm" aria-hidden="true">ع</span>
+                  <span class="mock-title">Yamli</span>
+                  <span class="mock-divider"></span>
+                  <span class="mock-sub">Clavier Arabe</span>
+                  <span class="chip">v0.2.0</span>
+                </div>
+                <div class="mock-winbtns" aria-hidden="true">
+                  <span>—</span><span>□</span><span class="win-close">✕</span>
+                </div>
+              </div>
+              <div class="stage-toolbar">
+                <div class="engine-pill">
+                  <span class="pulse-dot" aria-hidden="true"></span>
+                  <span>Online Engine</span>
+                </div>
+                <div class="stepper-mock">
+                  <span>A−</span><span class="stepper-val">15</span><span>A+</span>
+                </div>
+                <div class="stage-ghost-links">
+                  <span>Shortcuts &amp; Settings</span>
+                  <span>Arabizi Guide</span>
+                </div>
+              </div>
+              <div class="stage-actions">
+                <span class="btn btn-primary btn-sm">
+                  ⚡ Paste into App <span class="ar-inline" dir="rtl">لصق في التطبيق</span>
+                  <span class="kbd kbd-accent">Ctrl+V</span>
+                </span>
+                <span class="btn btn-secondary btn-sm">Copy <span class="ar-inline" dir="rtl">نسخ</span></span>
+                <span class="btn btn-secondary btn-sm">Clear <span class="ar-inline" dir="rtl">مسح</span></span>
+              </div>
+              <div class="stage-editor-body">
+                <p class="stage-franco" dir="ltr">
+                  3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?<br />
+                  bghit n3ref wach nta mwaf9 wla la,<br />
+                  7it l'ordre dyal l'equipe mazal ma wselnach
+                </p>
+                <div class="conversion-seam">
+                  <span class="space-badge">␣ SPACE</span>
+                  <span class="seam-text">CONVERTED TO ARABIC</span>
+                  <span class="seam-line" aria-hidden="true"></span>
+                </div>
+                <div class="arabic-output-box">
+                  <p class="stage-arabic" dir="rtl" lang="ar">
+                    عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟<br />
+                    بغيت نعرف واش نتا موافق ولا لا،<br />
+                    حيت الأوردر ديال الفريق مازال ما وصلناش.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Floating Caret Overlay -->
+          <div class="tab-panel" role="tabpanel" id="panel-overlay" aria-labelledby="tab-overlay">
+            <div class="overlay-scene">
+              <div class="external-app-mock">
+                <div class="external-app-header">
+                  <span>Document — Notepad / Chrome / WhatsApp</span>
+                  <span class="chip">Yamli: ON (Ctrl+Space)</span>
+                </div>
+                <div class="external-app-content">
+                  <p class="typed-line" dir="ltr">
+                    مرحباً يا صديقي mar7ab<span class="text-caret" aria-hidden="true"></span>
+                  </p>
+
+                  <div class="floating-overlay-card">
+                    <div class="overlay-word">Yamli: mar7ab</div>
+                    <div class="overlay-pills">
+                      <span class="cand-pill is-top"><b>1.</b> مرحب</span>
+                      <span class="cand-pill"><b>2.</b> مرحبا</span>
+                      <span class="cand-pill"><b>3.</b> مرحباً</span>
+                      <span class="cand-pill"><b>4.</b> مرهب</span>
+                    </div>
+                    <div class="overlay-hint">Space: Accept #1 · Alt+1-9: Select · Esc: Cancel</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Unified Settings Modal -->
+          <div class="tab-panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings">
+            <div class="settings-preview-card">
+              <div class="settings-preview-head">
+                <strong>Shortcuts &amp; Settings</strong>
+                <span class="chip">Synced with System Tray</span>
+              </div>
+              <div class="settings-rows">
+                <div class="setting-row">
+                  <span>Global Toggle Shortcut</span>
+                  <code>Ctrl+Space · Alt+Shift · CapsLock · F8/F9/F12</code>
+                </div>
+                <div class="setting-row">
+                  <span>Clavier Arabe Pop-up Shortcut</span>
+                  <code>Alt+Y · Ctrl+Alt+A · F7 · Ctrl+Shift+Y · Win+Y</code>
+                </div>
+                <div class="setting-row">
+                  <span>Transliteration Provider</span>
+                  <code>Yamli Engine · Google Fallback · Offline Dict</code>
+                </div>
+                <div class="setting-row">
+                  <span>Privacy &amp; Safety</span>
+                  <code>ES_PASSWORD + UIA IsPassword + Password Managers</code>
+                </div>
+                <div class="setting-row">
+                  <span>Visual Preferences</span>
+                  <code>Dark / Light Theme · Floating Caret Overlay · Chime</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= SYSTEM REQUIREMENTS & INSTALL ======================= -->
+    <section class="section" id="requirements">
+      <div class="container req-grid">
+        <div class="req-card">
+          <span class="eyebrow">Lightweight &amp; Native</span>
+          <h2>System Requirements</h2>
+          <p class="req-intro">
+            Built with native Win32 hooks and Edge WebView2 so the entire distribution stays compact with low idle CPU.
+          </p>
+
+          <dl class="req-list">
+            <div class="req-item">
+              <dt>Operating System</dt>
+              <dd>Windows 10 (1809+) or Windows 11 (64-bit)</dd>
+            </div>
+            <div class="req-item">
+              <dt>Runtime</dt>
+              <dd>Microsoft Edge WebView2 Runtime (pre-installed on Windows 11)</dd>
+            </div>
+            <div class="req-item">
+              <dt>Storage &amp; Memory</dt>
+              <dd>~35 MB disk space · Lightweight background tray process</dd>
+            </div>
+            <div class="req-item">
+              <dt>Permissions</dt>
+              <dd>Standard user account (no Administrator elevation required)</dd>
+            </div>
+            <div class="req-item">
+              <dt>Network</dt>
+              <dd>Optional — required only for Yamli/Google cloud suggestions; Offline mode works anywhere</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="install-card">
+          <span class="eyebrow">3 Ways to Install</span>
+          <h2>Get started in under a minute</h2>
+
+          <div class="install-steps">
+            <div class="install-option">
+              <div class="option-badge">1</div>
+              <div>
+                <h3>Portable ZIP or Per-User Installer</h3>
+                <p>
+                  Download <code>YamliEverywhere-Windows.zip</code> from Releases, extract, and launch
+                  <code>YamliEverywhere.exe</code> — or compile <code>installer.iss</code> with Inno Setup for a Start
+                  Menu install.
+                </p>
+              </div>
+            </div>
+
+            <div class="install-option">
+              <div class="option-badge">2</div>
+              <div>
+                <h3>Run or Build from Source (Python 3.9+)</h3>
+                <p>Clone the repository, install the pinned lockfile dependencies, and launch or package with PyInstaller.</p>
+                <div class="code-box">
+                  <pre id="installCmd">git clone https://github.com/iamhmza/yamli-everywhere-windows.git
+cd yamli-everywhere-windows
+pip install -r requirements.lock
+python yamli_app.py</pre>
+                  <button type="button" class="copy-cmd-btn" id="copyCmdBtn" aria-label="Copy install commands">
+                    Copy
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= FAQ ======================= -->
+    <section class="section section-alt" id="faq">
+      <div class="container faq-wrap">
+        <div class="section-head">
+          <span class="eyebrow">Questions &amp; Answers</span>
+          <h2>Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" name="faq" open>
+            <summary>Which Windows applications does Yamli Everywhere work in?</summary>
+            <p>
+              It works system-wide in any standard text input across Notepad, Chrome, Microsoft Edge, WhatsApp Desktop,
+              Discord, Microsoft Word, Telegram, VS Code, and Windows Search using low-level Win32 input replacement.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>How do I switch between English and Arabic typing?</summary>
+            <p>
+              Press <span class="kbd">Ctrl+Space</span> anywhere to toggle Yamli mode ON or OFF (a subtle non-activating
+              HUD toast confirms the state). You can rebind the toggle hotkey to <code>Alt+Shift</code>,
+              <code>Ctrl+Shift</code>, <code>CapsLock</code>, or <code>F8</code>/<code>F9</code>/<code>F12</code> in
+              Settings.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Does it send my passwords to external servers?</summary>
+            <p>
+              No. Yamli Everywhere checks both Win32 <code>ES_PASSWORD</code> controls and Windows UI Automation
+              <code>IsPassword</code> properties (such as browser password inputs), and skips password managers
+              including 1Password, KeePass, KeePassXC, Bitwarden, LastPass, Enpass, and Dashlane by default.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Can I use it offline or on an AZERTY keyboard?</summary>
+            <p>
+              Yes to both. Switch the provider to <strong>Offline Dict</strong> in Settings (or let the automatic
+              circuit breaker fall back after 3 failed network calls) to translate locally using built-in phonetic rules
+              and the common Arabizi dictionary. Keystrokes are decoded with Win32 <code>ToUnicodeEx</code> using your
+              active keyboard layout, supporting both QWERTY and AZERTY.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Why doesn't inline typing replace text inside Administrator windows?</summary>
+            <p>
+              Windows User Interface Privilege Isolation (UIPI) blocks standard-privilege applications from injecting
+              keystrokes into elevated (Administrator) windows. You can still type in the Clavier Arabe window (<span
+                class="kbd"
+                >Alt+Y</span
+              >) and copy/paste manually, or launch Yamli Everywhere with matching privileges when needed.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>How does the Clavier Arabe "Paste into App" button work?</summary>
+            <p>
+              An event-driven foreground tracker remembers the last external window you were using. Clicking
+              <strong>Paste into App</strong> copies the converted Arabic text to the 64-bit Windows clipboard, hides the
+              Clavier window to the system tray, restores focus to your previous app, and dispatches
+              <span class="kbd">Ctrl+V</span> atomically.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================= FOOTER ======================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark-sm" aria-hidden="true">ع</span>
+        <span>Yamli Everywhere · v0.2.0 · MIT License</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/iamhmza/yamli-everywhere-windows" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/iamhmza/yamli-everywhere-windows/releases/latest" target="_blank" rel="noopener noreferrer">
+          Releases
+        </a>
+        <a href="#top">Back to top</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
