@@ -1,0 +1,15 @@
+# Native compiler and linker output outside the usual build/ and dist/ folders
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+*.ilk
+*.pch
+*.res
+*.profraw
+*.profdata
+YamliBlood*.zip
+/yamli

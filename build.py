@@ -43,6 +43,9 @@ def build(onefile: bool = False, installer: bool = False):
         print(f"\nBuild failed with exit code {res.returncode}")
         sys.exit(res.returncode)
 
+    if not onefile:
+        shutil.copy2(current_dir / "LICENSE", current_dir / "dist" / "YamliEverywhere" / "LICENSE")
+
     print("\n==========================================")
     print("BUILD SUCCESSFUL!")
     exe_path = (

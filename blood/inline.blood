@@ -1,0 +1,34 @@
+namespace yamli
+
+// Called synchronously by the Win32 input callback. Never perform I/O here.
+// 0 reset, 1 ignore modifier, 2 backspace, 3 commit, 4 toggle, 5 editor,
+// 11..19 choose candidate, printable ASCII append.
+@export("yamli_key")
+pub fn key_action(chord: u32, character: u32, toggle: u32, editor: u32) -> u32 {
+    let key = chord & 255
+    let mods = chord & 0xf00
+    let combo = if key == 16 || key == 17 || key == 18 { mods | 16 } else { chord }
+    if toggle == combo { return 4 }
+    if editor == combo { return 5 }
+    if key == 16 || key == 17 || key == 18 || key == 91 || key == 92 { return 1 }
+    if mods == 0x200 {
+        if key >= 49 && key <= 57 { return key - 38 }
+        if key >= 97 && key <= 105 { return key - 86 }
+    }
+    if mods != 0 && mods != 0x400 { return 0 }
+    if key == 8 { return 2 }
+    if key == 32 { return 3 }
+    if character < 128 && (std.text.is_ascii_alnum(character.to_u8()) || character == 39) {
+        return character
+    }
+    0
+}
+
+@export("yamli_candidates")
+pub fn inline_candidates(word: [u8], mut output: [u8]) -> u64 {
+    let text = std.text.from_utf8_slice(word) ?? ""
+    let list = std.text.join(candidates(text), "\n")
+    if list.len() > output.len() { return 0 }
+    for i in 0..list.len() { output[i] = list.byte(i) }
+    list.len()
+}

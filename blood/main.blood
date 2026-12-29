@@ -1,0 +1,77 @@
+namespace yamli
+
+extern service Win {
+    fn start(smoke: bool) -> bool = "yamli_start"
+    fn next(mut data: [u8], mut job: u64) -> u64 = "yamli_next"
+    fn configure(toggle: u32, editor: u32, overlay: bool, sound: bool, light: bool) = "yamli_configure"
+    fn reply(data: [u8]) = "yamli_reply"
+    fn action(code: u32, data: [u8]) -> bool = "yamli_action"
+    fn fetch(id: u64, google: bool, path: [u8]) -> bool = "yamli_fetch"
+    fn stop() = "yamli_stop"
+}
+
+priv fn configure(s: Settings) needs { Win } {
+    Win.configure(shortcut(s.toggle_hotkey), shortcut(s.clavier_hotkey),
+        s.show_overlay, s.sound_feedback, s.theme == "light")
+}
+
+priv fn reply(id: u64, json: str) needs { Win } {
+    Win.reply("[${id},${json}]")
+}
+
+pub fn main() {
+    provide { std.sys.Host, Win } {
+        let args = std.os.args()
+        if args.len() > 0 && args[0] == "--text" {
+            let value = std.text.join(args.slice(1, args.len()), " ")
+            std.sys.Stdio.write_out("${transliterate(value)}\n") ?? ()
+            return
+        }
+        let smoke = args.contains("--smoke")
+        if !Win.start(smoke) { return }
+        defer Win.stop()
+        let root = std.path.join(std.sys.Env.var("APPDATA") ?? ".", "YamliBlood")
+        let path = std.path.join(root, "config.json")
+        let settings = if smoke { Settings {} } else { load_settings(path) }
+        configure(settings)
+        let cloud = Cloud { provider: settings.preferred_provider.clone() }
+        let data = Vec.filled<u8>(2097152, 0)
+        let job: u64 = 0
+        while true {
+            let n = Win.next(mut data, mut job)
+            if n == 0 { break }
+            let obj = std.json.Cursor.new(data.view_of()[0..n])
+            if job != 0 {
+                completion(mut cloud, job, obj)
+                continue
+            }
+            let id = obj.u64_or("id", 0) ?? 0
+            let op = obj.str_or("op", "") ?? ""
+            let value = obj.str_or("text", "") ?? ""
+            match op {
+                "get_config" => reply(id, std.json.encode(settings)),
+                "save" => {
+                    update_settings(mut settings, obj) ?? ()
+                    select_provider(mut cloud, settings.preferred_provider)
+                    configure(settings)
+                    if smoke {
+                        reply(id, "true")
+                        continue
+                    }
+                    std.sys.Fs.make_dir_all(root) ?? ()
+                    let saved = try std.sys.Fs.write_atomic(path, std.json.encode(settings))
+                    reply(id, std.json.encode(saved.is_ok()))
+                },
+                "transliterate_text" => convert(mut cloud, id, value),
+                _ => {
+                    let code: u32 = match op {
+                        "copy_arabic" => 1, "paste_into_app" => 2, "minimize" => 3,
+                        "toggle_maximize" => 4, "hide" => 5, "drag" => 6,
+                        "smoke" if smoke => 7, "toggle" => 8, "enabled" => 9, _ => 0,
+                    }
+                    reply(id, std.json.encode(Win.action(code, value)))
+                },
+            }
+        }
+    }
+}

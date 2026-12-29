@@ -1,0 +1,135 @@
+namespace yamli
+
+// Only explicit Clavier conversions enter this queue. The keyboard callback
+// has no network service. Work is bounded even when the editor changes rapidly.
+priv struct Lookup {
+    word: str
+    google: bool
+    fallback: bool = false
+    retried: bool = false
+}
+
+priv struct Cloud {
+    provider: str = "offline"
+    build: str = "5515"
+    serial: u64 = 0
+    active: Map<u64, Lookup> = Map.new<u64, Lookup>()
+    cache: Map<str, str> = Map.new<str, str>()
+    queue: Vec<Lookup> = []
+    tokens: Vec<Token> = []
+    request: u64 = 0
+    until: u64 = 0
+    failures: u64 = 0
+    retry_at: u64 = 0
+}
+
+priv fn route(q: Lookup, build: str) -> str {
+    let key = q.word.replace("'", "%27")
+    if q.google {
+        return "/request?text=$key&itc=ar-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8&app=test"
+    }
+    "/transliterate.ashx?word=$key&account_id=000006&tool=api&prot=https%3A&hostname=www.yamli.com&path=%2Fclavier-arabe%2F&build=$build"
+}
+
+priv fn remote_word(json: std.json.Cursor, google: bool) -> str fails { std.json.Bad } {
+    if google {
+        return json.index(1)?.index(0)?.index(1)?.index(0)?.as_str()?
+    }
+    let ranked = json.field("r")?.as_str()?
+    for item in ranked.split("|") {
+        if !item.is_empty() { return item.split("/")[0].clone() }
+    }
+    ""
+}
+
+priv fn newer_build(json: std.json.Cursor) -> str {
+    if !(json.bool_or("staleClient", false) ?? false) { return "" }
+    let version = json.str_or("serverBuild", "") ?? ""
+    if version.len() > 12 { return "" }
+    for i in 0..version.len() {
+        if !std.text.is_ascii_digit(version.byte(i)) { return "" }
+    }
+    version
+}
+
+priv fn finish(mut cloud: Cloud) needs { Win } {
+    if cloud.request == 0 { return }
+    let output = render(cloud.tokens, cloud.cache)
+    reply(cloud.request, std.json.encode(output))
+    cloud.request = 0
+    cloud.tokens.clear()
+    cloud.queue.clear()
+}
+
+priv fn pump(mut cloud: Cloud) needs { Win } {
+    if cloud.request == 0 { return }
+    let now = std.perf.now_ns()
+    if now >= cloud.until || now < cloud.retry_at {
+        finish(mut cloud)
+        return
+    }
+    while cloud.active.len() < 4 && !cloud.queue.is_empty() {
+        let query = cloud.queue.pop() ?? Lookup { word: "", google: false }
+        cloud.serial = cloud.serial + 1
+        if Win.fetch(cloud.serial, query.google, route(query, cloud.build)) {
+            cloud.active.insert(cloud.serial, query)
+        }
+    }
+    if cloud.active.len() == 0 { finish(mut cloud) }
+}
+
+priv fn select_provider(mut cloud: Cloud, provider: str) needs { Win } {
+    if cloud.provider == provider { return }
+    finish(mut cloud)
+    cloud = Cloud { provider: provider.clone(), serial: cloud.serial }
+}
+
+priv fn convert(mut cloud: Cloud, id: u64, text: str) needs { Win } {
+    finish(mut cloud)
+    if cloud.provider == "offline" || std.perf.now_ns() < cloud.retry_at {
+        reply(id, std.json.encode(transliterate(text)))
+        return
+    }
+    if cloud.cache.len() >= 1024 { cloud.cache = Map.new<str, str>() }
+    cloud.tokens = tokenize(text)
+    cloud.request = id
+    cloud.until = std.perf.now_ns() + 3000000000
+    let seen = Set.new<str>()
+    for job in cloud.active.entries() { seen.insert(job.1.word.clone()) }
+    for tok in cloud.tokens {
+        if tok.key.is_empty() || tok.key.len() > 64 || cloud.cache.contains(tok.key) { continue }
+        if seen.insert(tok.key.clone()) {
+            cloud.queue.push(Lookup { word: tok.key.clone(), google: cloud.provider == "google" })
+        }
+        if cloud.queue.len() >= 64 { break }
+    }
+    pump(mut cloud)
+}
+
+priv fn completion(mut cloud: Cloud, job: u64, json: std.json.Cursor) needs { Win } {
+    if job == std.u64.MAX {
+        pump(mut cloud)
+        return
+    }
+    let .Some(q) = cloud.active.remove(job) else { return }
+    let value = remote_word(json, q.google) ?? ""
+    let version = newer_build(json)
+    if !value.is_empty() && value.len() <= 512 {
+        cloud.cache.insert(q.word.clone(), value)
+        cloud.failures = 0
+    } else if cloud.request != 0 {
+        if !q.google && !q.retried && !version.is_empty() {
+            cloud.build = version
+            cloud.queue.push(Lookup { retried: true, ..q })
+        } else if !q.fallback {
+            cloud.queue.push(Lookup { word: q.word.clone(), google: !q.google, fallback: true })
+        } else {
+            cloud.failures = cloud.failures + 1
+            if cloud.failures >= 3 {
+                cloud.retry_at = std.perf.now_ns() + 15000000000
+                cloud.failures = 0
+            }
+        }
+    }
+    pump(mut cloud)
+}

@@ -1,0 +1,31 @@
+namespace yamli
+
+// Compile beside unmodified copies of the two production engine files.
+// Arguments and serialized results stay outside the timed section.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let args = std.os.args()
+    let preview = args[0] == "preview"
+    let rounds = std.num.parse_u64(args[1])?
+    let samples = std.num.parse_u64(args[2])?
+    let inputs = args.slice(3, args.len())
+    let results = Vec.new<str>()
+    for text in inputs {
+        if preview { results.push(std.text.join(candidates(text), "|")) }
+        else { results.push(transliterate(text)) }
+    }
+    std.sys.Stdio.write_out("${std.json.encode(results)}\n")?
+
+    for _ in 0..samples {
+        let checksum: u64 = 0
+        let start = std.perf.now_ns()
+        for _ in 0..rounds {
+            for text in inputs {
+                if preview { checksum = checksum + candidates(text).len() }
+                else { checksum = checksum + transliterate(text).len() }
+            }
+        }
+        let elapsed = std.perf.now_ns() - start
+        assert checksum > 0
+        std.sys.Stdio.write_out("$elapsed\n")?
+    }
+}

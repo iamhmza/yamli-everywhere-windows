@@ -3,14 +3,26 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# PyInstaller & Build artifacts
+# Test, coverage and analysis caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# PyInstaller, Blood, SDK staging and local benchmark output
 build/
 *.spec
 *.manifest
+.blood/
 
 # Distribution / Packaging
 # Note: Executables can be built with python build.py or downloaded via GitHub Releases
 dist/
+YamliEverywhere*.zip
+YamliEverywhere*.exe
 *.egg-info/
 .eggs/
 
@@ -22,12 +34,20 @@ ENV/
 
 # User-specific runtime configuration
 config.json
+yamli.log
+yamli.log.*
+.config_*.tmp
 
 # IDE & Editor folders
 .vscode/
 .idea/
+.vs/
 *.swp
 *.swo
+
+# Generated design-tool state. Keep project briefs and design sources visible.
+/.impeccable/detect.json
+/.impeccable/shots/
 
 # Windows system files
 Thumbs.db

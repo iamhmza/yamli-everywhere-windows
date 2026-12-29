@@ -1,0 +1,54 @@
+namespace yamli
+
+test "shortcuts and modifier chords" {
+    let toggle = shortcut("Ctrl+Space")
+    let editor = shortcut("Alt+Y")
+    assert key_action(0x120, 0, toggle, editor) == 4
+    assert key_action(0x259, 0, toggle, editor) == 5
+    assert key_action(0x859, 0, toggle, editor) == 0
+    assert key_action(0x859, 0, toggle, shortcut("Win+Y")) == 5
+    assert key_action(0x77, 0, shortcut("F8"), editor) == 4
+    assert key_action(0x612, 0, shortcut("Alt+Shift"), editor) == 4
+    assert key_action(0x510, 0, shortcut("Ctrl+Shift"), editor) == 4
+    assert key_action(0x232, 0, toggle, editor) == 12
+    assert key_action(0x269, 0, toggle, editor) == 19
+    assert key_action(0x20, 32, toggle, editor) == 3
+    assert key_action(0x08, 0, toggle, editor) == 2
+    assert key_action(0x1b, 0, toggle, editor) == 0
+    assert key_action(0x437, 55, toggle, editor) == 55
+    assert key_action(0x141, 97, toggle, editor) == 0
+}
+
+test "native candidate output is bounded and ordered" {
+    let data = Vec.filled<u8>(100, 0)
+    let n = inline_candidates("salam", mut data)
+    assert std.text.from_utf8_slice(data.view_of()[0..n])? == "سلام\nسلم\nسالم"
+    let small = Vec.filled<u8>(1, 0)
+    assert inline_candidates("salam", mut small) == 0
+}
+
+test "settings merge, bounds, invalid values and persistence format" {
+    let cfg = Settings {}
+    assert cfg.preferred_provider == "offline"
+    update_settings(mut cfg, std.json.Cursor.new(r#"{"theme":"light","toggle_hotkey":"F8","preferred_provider":"google","show_overlay":false}"#))?
+    update_settings(mut cfg, std.json.Cursor.new(r#"{"clavier_font_size":9999,"theme":"other","toggle_hotkey":"unknown"}"#))?
+    let json = std.json.encode(cfg)
+    let copy = Settings {}
+    update_settings(mut copy, std.json.Cursor.new(json))?
+    assert copy.theme == "light"
+    assert copy.toggle_hotkey == "F8"
+    assert copy.preferred_provider == "google"
+    assert !copy.show_overlay
+    assert copy.clavier_font_size == 24
+}
+
+test "provider responses, stale builds and cache" {
+    assert remote_word(std.json.Cursor.new(r#"{"r":"سلام/1|سلم/2"}"#), false)? == "سلام"
+    assert remote_word(std.json.Cursor.new(r#"["SUCCESS",[["salam",["سلام","سلم"]]]]"#), true)? == "سلام"
+    assert newer_build(std.json.Cursor.new(r#"{"staleClient":true,"serverBuild":"9999"}"#)) == "9999"
+    assert newer_build(std.json.Cursor.new(r#"{"staleClient":true,"serverBuild":"9&bad"}"#)) == ""
+    assert route(Lookup { word: "3'b", google: false }, "5515").contains("word=3%27b&")
+    let cache = Map.new<str, str>()
+    cache.insert("salam", "سالم")
+    assert render(tokenize("Salam, salam 123"), cache) == "سالم، سالم 123"
+}

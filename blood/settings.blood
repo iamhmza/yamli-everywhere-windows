@@ -1,0 +1,49 @@
+namespace yamli
+
+@derive(std.Json)
+priv struct Settings {
+    toggle_hotkey: str = "Ctrl+Space"
+    clavier_hotkey: str = "Alt+Y"
+    preferred_provider: str = "offline"
+    show_overlay: bool = true
+    sound_feedback: bool = false
+    theme: str = "dark"
+    clavier_font_size: u64 = 15
+}
+
+priv fn update_settings(mut s: Settings, obj: std.json.Cursor) fails { std.json.Bad } {
+    let toggle = obj.str_or("toggle_hotkey", s.toggle_hotkey)?
+    let show = obj.str_or("clavier_hotkey", s.clavier_hotkey)?
+    let provider = obj.str_or("preferred_provider", s.preferred_provider)?
+    let theme = obj.str_or("theme", s.theme)?
+    let size = obj.u64_or("clavier_font_size", s.clavier_font_size)?
+    let overlay = obj.bool_or("show_overlay", s.show_overlay)?
+    let sound = obj.bool_or("sound_feedback", s.sound_feedback)?
+    if shortcut(toggle) != 0 && toggle != show { s.toggle_hotkey = toggle }
+    if shortcut(show) != 0 && show != s.toggle_hotkey { s.clavier_hotkey = show }
+    if provider == "google" || provider == "yamli" || provider == "offline" {
+        s.preferred_provider = provider
+    }
+    if theme == "light" || theme == "dark" { s.theme = theme }
+    s.clavier_font_size = std.num.clamp(size, 12, 24)
+    s.show_overlay = overlay
+    s.sound_feedback = sound
+}
+
+priv fn load_settings(path: str) -> Settings needs { std.sys.Fs } {
+    let data = std.sys.Fs.read(path) ?? []
+    let s = Settings {}
+    update_settings(mut s, std.json.Cursor.new(data)) ?? ()
+    s
+}
+
+// Low byte = virtual key, then Ctrl, Alt, Shift, Windows.
+priv fn shortcut(name: str) -> u32 {
+    match name {
+        "Ctrl+Space" => 0x120, "Alt+Shift" => 0x610, "Ctrl+Shift" => 0x510,
+        "F8" => 0x77, "F9" => 0x78, "F12" => 0x7b, "CapsLock" => 0x14,
+        "Ctrl+Alt+Y" => 0x359, "Alt+Y" => 0x259, "Ctrl+Alt+A" => 0x341,
+        "F7" => 0x76, "Ctrl+Shift+Y" => 0x559, "Win+Y" => 0x859,
+        _ => 0,
+    }
+}

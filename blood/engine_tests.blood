@@ -1,0 +1,26 @@
+namespace yamli
+
+test "ranked dictionary and normalization" {
+    assert candidates(" SALAM ") == ["سلام", "سلم", "سالم"]
+    assert candidates("3arab")[0] == "عرب"
+    assert candidates("mar7aba")[0] == "مرحبا"
+    assert candidates("inshallah")[0] == "إن شاء الله"
+    assert candidates("7abibi")[0] == "حبيبي"
+    assert candidates("3afak")[0] == "عافاك"
+    assert candidates("").is_empty()
+    assert candidates("2356789").is_empty()
+}
+
+test "longest phonemes and apostrophes" {
+    assert transliterate("khghshchthdh aaeeooou 3’b7'6'9'") == "خغششثذ ايوو غبخظض"
+    assert transliterate("3’ourfa 6awla 9aba7") == "غرفة طاولة صباح"
+}
+
+test "preserve non-Latin text, numbers, whitespace and links" {
+    assert transliterate("salam 123 https://example.com/a?b=1 mar7aba!") ==
+        "سلام 123 https://example.com/a?b=1 مرحبا!"
+    assert transliterate("سلام,  kifak?;\n🌍 ٢٣ user@example.org") ==
+        "سلام،  كيفك؟؛\n🌍 ٢٣ user@example.org"
+    assert transliterate("") == ""
+    assert transliterate("salam a.b+tag@example.org") == "سلام a.b+tag@example.org"
+}
