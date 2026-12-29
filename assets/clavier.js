@@ -23,12 +23,6 @@
   let transliterateSeq = 0;
   let copyResetTimer = null;
 
-  // Initial default text
-  francoInput.value = "3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?\nbghit n3ref wach nta mwaf9 wla la,\n7it l'ordre dyal l'equipe mazal ma wselnach";
-  arabicOutput.innerText = "عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟\nبغيت نعرف واش نتا موافق ولا لا،\nحيت الأوردر ديال الفريق مازال ما وصلناش.";
-  lastConvertedFranco = francoInput.value;
-  updateStats(arabicOutput.innerText);
-
   function autoResize() {
     francoInput.style.height = 'auto';
     francoInput.style.height = Math.max(84, francoInput.scrollHeight) + 'px';
@@ -342,14 +336,6 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       btnPaste.click();
-      return;
-    }
-
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
-      if (document.activeElement !== francoInput) {
-        e.preventDefault();
-        btnPaste.click();
-      }
       return;
     }
 

@@ -27,7 +27,7 @@
         <span class="brand-mark" aria-hidden="true">ع</span>
         <span class="brand-text">
           <span class="brand-name">Yamli Everywhere</span>
-          <span class="chip">v0.2.0</span>
+          <span class="chip">v0.2.1</span>
         </span>
       </a>
 
@@ -117,7 +117,7 @@
         <div class="hero-copy">
           <div class="hero-pill">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <span>Windows 10 &amp; 11 · v0.2.0 · MIT License</span>
+            <span>Windows 10 &amp; 11 · v0.2.1 · MIT License</span>
           </div>
 
           <h1>
@@ -128,8 +128,7 @@
           </p>
           <p class="hero-lead">
             <strong>Yamli Everywhere</strong> brings smart Franco-Arabic transliteration and a built-in Clavier Arabe
-            directly to Notepad, Chrome, Edge, WhatsApp, Discord, Word, and VS Code — with zero focus stealing and offline
-            fallback.
+            to Windows apps. Choose the Python or Blood edition and switch to offline mode for local suggestions.
           </p>
 
           <div class="hero-cta-row">
@@ -188,7 +187,7 @@
                 <span class="mock-title">Yamli</span>
                 <span class="mock-divider"></span>
                 <span class="mock-sub">Clavier Arabe</span>
-                <span class="chip">v0.2.0</span>
+                <span class="chip">v0.2.1</span>
               </div>
               <div class="mock-winbtns" aria-hidden="true">
                 <span>—</span>
@@ -369,10 +368,9 @@
                 <path d="M9.5 12l1.8 1.8 3.5-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
             </div>
-            <h3>Password-Safe &amp; Quiet Tray</h3>
+            <h3>Password Field Checks</h3>
             <p>
-              Automatically skips Win32 and browser password fields plus password managers (1Password, Bitwarden,
-              KeePass), runs silently in the system tray, and enforces single-instance IPC.
+              Yamli checks for password fields and skips common password managers. Turn off inline typing for sensitive input.
             </p>
           </article>
         </div>
@@ -434,7 +432,7 @@
                   <span class="mock-title">Yamli</span>
                   <span class="mock-divider"></span>
                   <span class="mock-sub">Clavier Arabe</span>
-                  <span class="chip">v0.2.0</span>
+                  <span class="chip">v0.2.1</span>
                 </div>
                 <div class="mock-winbtns" aria-hidden="true">
                   <span>—</span><span>□</span><span class="win-close">✕</span>
@@ -566,8 +564,8 @@
               <dd>Microsoft Edge WebView2 Runtime (pre-installed on Windows 11)</dd>
             </div>
             <div class="req-item">
-              <dt>Storage &amp; Memory</dt>
-              <dd>~35 MB disk space · Lightweight background tray process</dd>
+              <dt>Portable downloads</dt>
+              <dd>Python and Blood editions for Windows x64</dd>
             </div>
             <div class="req-item">
               <dt>Permissions</dt>
@@ -581,7 +579,7 @@
         </div>
 
         <div class="install-card">
-          <span class="eyebrow">3 Ways to Install</span>
+          <span class="eyebrow">Windows editions</span>
           <h2>Get started in under a minute</h2>
 
           <div class="install-steps">
@@ -590,9 +588,8 @@
               <div>
                 <h3>Portable ZIP or Per-User Installer</h3>
                 <p>
-                  Download <code>YamliEverywhere-Windows.zip</code> from Releases, extract, and launch
-                  <code>YamliEverywhere.exe</code> — or compile <code>installer.iss</code> with Inno Setup for a Start
-                  Menu install.
+                  Extract one ZIP from Releases. Run <code>YamliEverywhere.exe</code> for Python or
+                  <code>YamliBlood.exe</code> for Blood. Quit one edition before opening the other.
                 </p>
               </div>
             </div>
@@ -600,7 +597,7 @@
             <div class="install-option">
               <div class="option-badge">2</div>
               <div>
-                <h3>Run or Build from Source (Python 3.9+)</h3>
+                <h3>Run from Source (Python 3.13)</h3>
                 <p>Clone the repository, install the pinned lockfile dependencies, and launch or package with PyInstaller.</p>
                 <div class="code-box">
                   <pre id="installCmd">git clone https://github.com/iamhmza/yamli-everywhere-windows.git
@@ -646,11 +643,11 @@ python yamli_app.py</pre>
           </details>
 
           <details class="faq-item" name="faq">
-            <summary>Does it send my passwords to external servers?</summary>
+            <summary>How can I keep typed words local?</summary>
             <p>
-              No. Yamli Everywhere checks both Win32 <code>ES_PASSWORD</code> controls and Windows UI Automation
-              <code>IsPassword</code> properties (such as browser password inputs), and skips password managers
-              including 1Password, KeePass, KeePassXC, Bitwarden, LastPass, Enpass, and Dashlane by default.
+              Choose <strong>Offline Dictionary</strong> before typing. Online modes may send words to Yamli
+              and Google. Blood always keeps inline suggestions local. Custom password fields can escape detection,
+              so disable inline typing before entering sensitive information.
             </p>
           </details>
 
@@ -694,7 +691,7 @@ python yamli_app.py</pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="brand-mark brand-mark-sm" aria-hidden="true">ع</span>
-        <span>Yamli Everywhere · v0.2.0 · MIT License</span>
+        <span>Yamli Everywhere · v0.2.1 · MIT License</span>
       </div>
       <div class="footer-links">
         <a href="https://github.com/iamhmza/yamli-everywhere-windows" target="_blank" rel="noopener noreferrer">GitHub</a>

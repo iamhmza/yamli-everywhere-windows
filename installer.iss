@@ -3,7 +3,7 @@
 
 #define MyAppName "Yamli Everywhere"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.0"
+  #define MyAppVersion "0.2.1"
 #endif
 #define MyAppPublisher "Yamli Everywhere"
 #define MyAppExeName "YamliEverywhere.exe"

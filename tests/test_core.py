@@ -4,6 +4,7 @@ Unit tests for Yamli Everywhere core modules (engine, config, hook, tray, UIA, W
 
 import json
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sys
@@ -21,7 +22,7 @@ import config as config_mod  # noqa: E402
 from engine import FAILURE_THRESHOLD, YamliEngine  # noqa: E402
 from hook_manager import HookManager, VK_F7, VK_F8, VK_SPACE  # noqa: E402
 import logging_utils  # noqa: E402
-from ui_clavier import refine_arabic_punctuation, set_clipboard_text  # noqa: E402
+from ui_clavier import ClavierArabeWindow, refine_arabic_punctuation, set_clipboard_text  # noqa: E402
 from ui_tray import TrayManager  # noqa: E402
 from uia_utils import get_uia_caret_position, is_uia_password_focused  # noqa: E402
 from win32_utils import is_webview2_installed  # noqa: E402
@@ -90,6 +91,13 @@ class TestYamliEngine(unittest.TestCase):
         self.assertIn("https://example.com/a?b=1", out)
         self.assertIn("مرحبا", out)
 
+    def test_mixed_script_and_addresses_are_not_sent_for_conversion(self):
+        text = "سلام 🌍 a.b+tag@example.org HTTPS://example.org/x?a=1,b=2 www.site.test 123"
+        with patch.object(self.engine, "transliterate") as convert:
+            result = self.engine.transliterate_text_block(text, preferred_provider="yamli")
+            self.assertEqual(refine_arabic_punctuation(result), text)
+            convert.assert_not_called()
+
     def test_shutdown_closes_tracked_sessions(self):
         mock_sess = MagicMock()
         self.engine._sessions.append(mock_sess)
@@ -99,6 +107,15 @@ class TestYamliEngine(unittest.TestCase):
 
 
 class TestConfigThreadSafety(unittest.TestCase):
+    def test_provider_requires_explicit_online_choice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            with patch.object(config_mod, "CONFIG_FILE", path):
+                self.assertEqual(config_mod.Config().get("preferred_provider"), "offline")
+                for saved, expected in [("invalid", "offline"), ("google", "google"), ("yamli", "yamli")]:
+                    path.write_text(json.dumps({"preferred_provider": saved}), encoding="utf8")
+                    self.assertEqual(config_mod.Config().get("preferred_provider"), expected)
+
     def test_defaults_atomic_save_and_concurrency(self):
         with tempfile.TemporaryDirectory() as tmp:
             orig_file = config_mod.CONFIG_FILE
@@ -172,9 +189,30 @@ class TestHookAndTray(unittest.TestCase):
 
 
 class TestClavierAndPlatformHelpers(unittest.TestCase):
+    def test_paste_skips_missing_target_and_preserves_clipboard(self):
+        window = MagicMock(last_external_hwnd=0)
+        window._is_valid_external_window.return_value = False
+        with patch("ui_clavier.set_clipboard_text") as copy:
+            self.assertFalse(ClavierArabeWindow._paste_into_app(window, "مرحبا"))
+            copy.assert_not_called()
+
+    @patch("ui_clavier.time.sleep")
+    @patch("ui_clavier.threading.Thread")
+    @patch("ui_clavier._send_ctrl_v")
+    @patch("ui_clavier._force_foreground", return_value=True)
+    @patch("ui_clavier.user32")
+    @patch("ui_clavier.set_clipboard_text", return_value=True)
+    def test_paste_cancels_when_focus_changes(self, copy, windows, focus, paste, thread, sleep):
+        window = MagicMock(last_external_hwnd=100, _hwnd=200)
+        windows.GetForegroundWindow.side_effect = [100, 300]
+        self.assertTrue(ClavierArabeWindow._paste_into_app(window, "مرحبا"))
+        thread.call_args.kwargs["target"]()
+        paste.assert_not_called()
+
     def test_refine_arabic_punctuation(self):
         self.assertEqual(refine_arabic_punctuation("سلام, كيف حالك?;"), "سلام، كيف حالك؟؛")
 
+    @unittest.skipUnless(os.getenv("YAMLI_TEST_CLIPBOARD") == "1", "Requires a disposable clipboard")
     def test_clipboard_roundtrip(self):
         import win32clipboard
         import win32con

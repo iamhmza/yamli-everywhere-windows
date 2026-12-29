@@ -37,7 +37,7 @@ Use Blood 0.0.24, Clang, Windows SDK and MSVC build tools on Windows x64. Run th
 
 The script stages the WebView2 SDK from the local NuGet cache or downloads the pinned package, reuses the repository's Clavier assets, runs Blood checks and tests, and writes `blood\dist\YamliBlood-Windows-x64.zip`. Add `-Dev` for a development build. The optional smoke test loads the real editor in a hidden window, verifies Arabic output, checks the native candidate interface and simulates cloud fallback. It skips global hooks, clipboard writes, settings persistence and live provider requests.
 
-After staging the SDK, use `blood check`, `blood test` and `blood lint` inside this folder. To test the executable without starting the desktop interface, pipe its UTF-8 output in PowerShell.
+If a running copy has locked the default output folder, pass `-OutputRoot dist\next` to build separately. After staging the SDK, use `blood check`, `blood test` and `blood lint` inside this folder. To test the executable without starting the desktop interface, pipe its UTF-8 output in PowerShell.
 
 ```powershell
 .\dist\YamliBlood\YamliBlood.exe --text "salam 3arab?" | Out-String

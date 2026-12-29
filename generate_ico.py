@@ -1,5 +1,7 @@
-from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
 
 def generate_ico():
     icon_path = Path(__file__).resolve().parent / "assets" / "app.ico"
@@ -12,7 +14,7 @@ def generate_ico():
 
         # Draw emerald gradient or rounded background
         draw.ellipse((1, 1, size - 2, size - 2), fill=(16, 185, 129, 255))
-        
+
         # Inner subtle ring
         if size >= 32:
             draw.ellipse((3, 3, size - 4, size - 4), outline=(52, 211, 153, 200), width=max(1, size // 32))
@@ -32,7 +34,9 @@ def generate_ico():
         draw.text((x, y), text, font=font, fill=(255, 255, 255, 255))
         images.append(img)
 
-    images[0].save(icon_path, format="ICO", sizes=[(s, s) for s in sizes], append_images=images[1:])
+    images[-1].save(icon_path, format="ICO", sizes=[(s, s) for s in sizes], append_images=images[:-1])
     print("Generated app.ico at:", icon_path)
 
-generate_ico()
+
+if __name__ == "__main__":
+    generate_ico()

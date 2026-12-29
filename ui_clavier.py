@@ -9,6 +9,7 @@ from ctypes import wintypes
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import threading
 import time
@@ -161,9 +162,16 @@ def _send_ctrl_v() -> None:
     ])
 
 
+_LINK = re.compile(r"((?:https?://|www\.)[^\s<]+)", re.IGNORECASE)
+_PUNCTUATION = str.maketrans("?,;", "؟،؛")
+
+
 def refine_arabic_punctuation(text: str) -> str:
-    """Replaces English punctuation with Arabic counterparts."""
-    return text.replace("?", "؟").replace(",", "،").replace(";", "؛")
+    """Keep query strings and other URL punctuation intact."""
+    return "".join(
+        part if i % 2 else part.translate(_PUNCTUATION)
+        for i, part in enumerate(_LINK.split(text))
+    )
 
 
 def _resolve_asset_html() -> Path:
@@ -353,7 +361,7 @@ class ClavierArabeWindow:
         try:
             if not text.strip():
                 return ""
-            provider = config.get("preferred_provider", "yamli")
+            provider = config.get("preferred_provider", "offline")
             raw = self.engine.transliterate_text_block(text, preferred_provider=provider)
             return refine_arabic_punctuation(raw)
         except Exception as e:
@@ -361,12 +369,11 @@ class ClavierArabeWindow:
             return ""
 
     def _paste_into_app(self, text: str) -> bool:
-        if not text:
+        target_hwnd = self.last_external_hwnd
+        if not text or not self._is_valid_external_window(target_hwnd):
             return False
         if not set_clipboard_text(text):
             return False
-
-        target_hwnd = self.last_external_hwnd
 
         def _do_paste():
             self.hide()
@@ -378,11 +385,12 @@ class ClavierArabeWindow:
                     break
                 time.sleep(0.015)
 
-            if self._is_valid_external_window(target_hwnd):
-                _force_foreground(target_hwnd)
+            if not self._is_valid_external_window(target_hwnd) or not _force_foreground(target_hwnd):
+                return
 
             time.sleep(0.14)
-            _send_ctrl_v()
+            if user32.GetForegroundWindow() == target_hwnd:
+                _send_ctrl_v()
 
         threading.Thread(target=_do_paste, daemon=True).start()
         return True
@@ -401,7 +409,7 @@ class ClavierArabeWindow:
             "clavier_font_size": config.get("clavier_font_size", 15),
             "toggle_hotkey": config.get("toggle_hotkey", "Ctrl+Space"),
             "clavier_hotkey": config.get("clavier_hotkey", "Alt+Y"),
-            "preferred_provider": config.get("preferred_provider", "yamli"),
+            "preferred_provider": config.get("preferred_provider", "offline"),
             "show_overlay": config.get("show_overlay", True),
             "sound_feedback": config.get("sound_feedback", True),
             "is_online": self.engine.is_online(),
@@ -475,7 +483,7 @@ class ClavierArabeWindow:
 
     def update_engine_status(self):
         """Updates the UI engine status badge from current config/engine state."""
-        provider = config.get("preferred_provider", "yamli")
+        provider = config.get("preferred_provider", "offline")
         online = self.engine.is_online()
         try:
             self.window.evaluate_js(

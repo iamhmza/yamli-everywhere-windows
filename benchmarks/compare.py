@@ -120,7 +120,7 @@ def main():
             ("Phonetic preview", "preview", ["3afak", "khbar", "shams", "7roof", "ghali", "ba7r"], 3000),
             ("Per mar7aba prefix", "preview", ["mar7aba"[:i] for i in range(1, 8)], 3000),
             ("8-word sentence", "block", [SENTENCE], 2000),
-            ("76 distinct words", "block", [" ".join(COMMON_ARABIZI)], 200),
+            (f"{len(COMMON_ARABIZI)} distinct words", "block", [" ".join(COMMON_ARABIZI)], 200),
             ("160 words repeated", "block", ["\n".join([SENTENCE] * 20)], 150),
         ]
         print("\nMedian us per call           Python      Blood   Py/Blood")

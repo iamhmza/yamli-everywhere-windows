@@ -1,8 +1,8 @@
 Package {
     name: "yamli"
-    version: "0.2.0"
+    version: "0.2.1"
     entry: "yamli.main"
-    windows: Windows { icon: "app.ico", product: "Yamli Everywhere (Blood)", description: "Yamli Clavier Arabe" }
+    windows: Windows { icon: "build/app.ico", product: "Yamli Everywhere (Blood)", description: "Yamli Clavier Arabe" }
     ffi: Ffi {
         symbols: ["yamli_*"]
         windows: Link {

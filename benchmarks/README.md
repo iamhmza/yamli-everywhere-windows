@@ -1,4 +1,4 @@
-# Yamli Everywhere on Windows x64
+# Yamli Everywhere 0.2.0 on Windows x64
 
 The Blood edition reduced the portable download by **99.1%** and the runtime source by **29.7%** including the shared editor. Both offline engines finished even the 160-word benchmark in under 0.4 ms. Most users will notice the smaller download more than the difference in engine time.
 
@@ -46,7 +46,7 @@ The versions also differ in defaults. Python starts with inline typing enabled a
 
 ## Reproduce
 
-Use Python 3.11 or later with the project's Python dependencies, Blood and the Windows build tools on PATH. Run from the repository root.
+The figures above describe the 0.2.0 builds. Running the script on a later revision measures that revision instead. Use Python 3.11 or later with the project's Python dependencies, Blood and the Windows build tools on PATH. Run from the repository root.
 
 ```powershell
 python benchmarks/compare.py

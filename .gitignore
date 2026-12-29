@@ -37,6 +37,13 @@ config.json
 yamli.log
 yamli.log.*
 .config_*.tmp
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.bundle
 
 # IDE & Editor folders
 .vscode/
@@ -45,9 +52,9 @@ yamli.log.*
 *.swp
 *.swo
 
-# Generated design-tool state. Keep project briefs and design sources visible.
-/.impeccable/detect.json
-/.impeccable/shots/
+# Local design drafts and tool state
+/.impeccable/
+/docs/concepts/
 
 # Windows system files
 Thumbs.db

@@ -24,7 +24,7 @@
         <span class="h-[11px] w-px" style="background:var(--line-2)"></span>
         <span class="text-[11.5px] tracking-[0.005em]" style="color:var(--t3)">Clavier Arabe</span>
       </div>
-      <span class="chip ml-0.5 app-version-chip">v0.2.0</span>
+      <span class="chip ml-0.5 app-version-chip">v0.2.1</span>
     </div>
 
     <div class="ml-auto flex items-center gap-0.5 no-drag">
@@ -52,7 +52,7 @@
     <!-- live engine status -->
     <div class="engine" id="engineBadge" role="status" aria-live="polite">
       <span class="dot" id="engineDot" aria-hidden="true"></span>
-      <span class="text-[11.5px] font-medium tracking-[0.005em]" id="engineLabel">Online Engine</span>
+      <span class="text-[11.5px] font-medium tracking-[0.005em]" id="engineLabel">Offline Dict</span>
     </div>
 
     <span class="h-4 w-px mx-1" style="background:var(--line)"></span>
@@ -95,13 +95,13 @@
 
   <!-- ======================= PRIMARY ACTION ROW ======================= -->
   <div class="shrink-0 px-4 pt-3.5 pb-3.5 flex items-center gap-2.5" style="border-bottom:1px solid var(--line)">
-    <button class="btn btn-primary" id="btnPaste" type="button" title="Paste the Arabic text into the app you were writing in (Ctrl+V)">
+    <button class="btn btn-primary" id="btnPaste" type="button" title="Paste the Arabic text into the app you were writing in (Ctrl+Enter)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M13.4 2.6L5.1 13.1a.7.7 0 00.55 1.14h4.5l-1.05 6.9a.5.5 0 00.9.4l8.3-10.5a.7.7 0 00-.55-1.14h-4.5l1.05-6.9a.5.5 0 00-.9-.4z" fill="currentColor" />
       </svg>
       <span class="text-[13px] font-semibold tracking-[-0.005em]">Paste into App</span>
       <span class="ar text-[12px] font-medium" style="color:rgba(4,36,26,0.74)" dir="rtl">لصق في التطبيق</span>
-      <span class="kbd kbd-on-accent ml-1.5">Ctrl+V</span>
+      <span class="kbd kbd-on-accent ml-1.5">Ctrl+Enter</span>
     </button>
 
     <span class="h-6 w-px mx-0.5" style="background:var(--line)"></span>
@@ -144,7 +144,7 @@
 
           <!-- franco input -->
           <div dir="ltr">
-            <textarea id="francoInput" rows="3" spellcheck="false" placeholder="3afak, wach ymken t2akked liya l'ijtima3 dyal ghedda?&#10;bghit n3ref wach nta mwaf9 wla la,&#10;7it l'ordre dyal l'equipe mazal ma wselnach"></textarea>
+            <textarea id="francoInput" rows="3" spellcheck="false" placeholder="Type Arabizi here, e.g. mar7aba, kifak?"></textarea>
           </div>
 
           <!-- conversion seam -->
@@ -161,16 +161,14 @@
 
           <!-- arabic result -->
           <div class="arabic-run">
-            <p id="arabicOutput" class="ar text-[30px] tracking-[0.002em] select-text whitespace-pre-wrap" style="color:var(--t1)" dir="rtl" lang="ar">عفاك، واش يمكن تأكد لي الاجتماع ديال غدا؟
-بغيت نعرف واش نتا موافق ولا لا،
-حيت الأوردر ديال الفريق مازال ما وصلناش.</p>
+            <p id="arabicOutput" class="ar text-[30px] tracking-[0.002em] select-text whitespace-pre-wrap" style="color:var(--t1)" dir="rtl" lang="ar" aria-live="polite"></p>
           </div>
         </div>
 
         <!-- faint in-editor affordance -->
         <div class="absolute right-8 bottom-5 flex items-center gap-2 select-none">
           <span class="kbd">Space</span>
-          <span class="text-[10.5px]" style="color:var(--t3)">converts the last word in place</span>
+          <span class="text-[10.5px]" style="color:var(--t3)">updates the Arabic preview</span>
         </div>
       </div>
 
@@ -180,11 +178,11 @@
           <span class="hint-chip" data-insert-char="3">3 = ع</span>
           <span class="hint-chip" data-insert-char="7">7 = ح</span>
           <span class="hint-chip" data-insert-char="2">2 = ء</span>
-          <span class="hint-chip" data-insert-char="9">9 = ق</span>
+          <span class="hint-chip" data-insert-char="8">8 = ق</span>
           <span class="hint-chip" data-insert-char="5">5 = خ</span>
         </div>
         <div class="flex items-center gap-3 font-mono text-[10.5px]" style="color:var(--t3)">
-          <span id="statsLabel">121 characters · 21 words</span>
+          <span id="statsLabel">0 characters · 0 words</span>
           <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
           <span class="inline-flex items-center gap-1.5">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="color:var(--accent)">
@@ -203,16 +201,16 @@
     <div class="flex items-center gap-2.5 text-[10.5px]" style="color:var(--t3)">
       <span class="flex items-center gap-1.5">
         <span class="dot" id="statusDot" style="width:5px;height:5px" aria-hidden="true"></span>
-        <span id="statusOnline" style="color:var(--t2)">Online</span>
+        <span id="statusOnline" style="color:var(--t2)">Offline</span>
       </span>
       <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
-      <span class="font-mono app-version-chip">v0.2.0</span>
+      <span class="font-mono app-version-chip">v0.2.1</span>
       <span class="h-2.5 w-px" style="background:var(--line-2)"></span>
       <span>Yamli Windows · Clavier Arabe</span>
     </div>
     <div class="flex items-center gap-3 text-[10.5px]" style="color:var(--t4)">
       <span class="inline-flex items-center gap-1.5"><span class="kbd">Space</span> Convert</span>
-      <span class="inline-flex items-center gap-1.5"><span class="kbd">Ctrl+V</span> Paste</span>
+      <span class="inline-flex items-center gap-1.5"><span class="kbd">Ctrl+Enter</span> Paste</span>
       <span class="inline-flex items-center gap-1.5"><span class="kbd">Esc</span> Clear</span>
     </div>
   </footer>
@@ -261,8 +259,8 @@
             <span style="color:var(--t3)">Haa (7bibi → حبيبي)</span>
           </div>
           <div class="p-2.5 rounded-lg border flex items-center justify-between" style="background:var(--field); border-color:var(--line)">
-            <span class="font-mono font-bold text-emerald-400">9 = ق</span>
-            <span style="color:var(--t3)">Qaaf (9ahwa → قهوة)</span>
+            <span class="font-mono font-bold text-emerald-400">8 = ق</span>
+            <span style="color:var(--t3)">Qaaf (8alb → قلب)</span>
           </div>
         </div>
         <div class="p-3 rounded-lg border text-[11.5px] space-y-1" style="background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-txt)">
@@ -320,10 +318,11 @@
         <div>
           <label class="block mb-1.5 font-medium" style="color:var(--t2)">Transliteration Provider</label>
           <select id="settingProvider" class="w-full px-3 py-2 rounded-lg border font-mono text-[12px] outline-none" style="background:var(--field); border-color:var(--line-2); color:var(--t1)">
-            <option value="yamli">Yamli Engine (Official Online API - Most accurate)</option>
-            <option value="google">Google Cloud Input Tools Fallback</option>
             <option value="offline">Offline Dictionary (No Internet Required)</option>
+            <option value="yamli">Yamli online, then Google</option>
+            <option value="google">Google online, then Yamli</option>
           </select>
+          <span class="block mt-1 text-[11px]" style="color:var(--t3)">Online modes send Latin words to the selected service and may try the other service on failure.</span>
         </div>
 
         <div class="flex items-center gap-3 pt-1">

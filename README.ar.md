@@ -2,7 +2,7 @@
 
 # يملي في كل مكان لويندوز
 
-**العربية** · [English](README.md) · [تنزيل نسختَي ويندوز](https://github.com/iamhmza/yamli-everywhere-windows/releases/tag/windows-0.2.0)
+**العربية** · [English](README.md) · [تنزيل نسختَي ويندوز](https://github.com/iamhmza/yamli-everywhere-windows/releases/tag/windows-0.2.1)
 
 اكتب العربية بالحروف اللاتينية والأرقام في التطبيقات التي تستخدمها كل يوم. جرّب كتابة `mar7aba` ثم اضغط مفتاح المسافة لتظهر **مرحبا**. ولتحويل جملة كاملة، افتح محرّر **Clavier Arabe** واكتب `salam, kifak?` لتحصل على **سلام، كيفك؟**.
 
@@ -12,14 +12,13 @@
 
 | الميزة | نسخة Python الأصلية | نسخة Blood |
 | --- | --- | --- |
-| التنزيل | [تنزيل Python لويندوز](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.0/YamliEverywhere-Windows.zip) | [تنزيل Blood لويندوز x64](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.0/YamliBlood-Windows-x64.zip) |
-| حجم التنزيل التقريبي | 36.4 ميغابايت | 341 كيلوبايت |
+| التنزيل | [تنزيل Python لويندوز](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.1/YamliEverywhere-Windows.zip) | [تنزيل Blood لويندوز x64](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.1/YamliBlood-Windows-x64.zip) |
 | ملف التشغيل | `YamliEverywhere.exe` | `YamliBlood.exe` |
 | التحويل داخل التطبيقات عند التشغيل | مفعّل افتراضيًا | متوقف حتى تضغط `Ctrl + Space` |
-| مصدر الاقتراحات داخل التطبيقات | قاموس محلي مع اقتراحات عبر الإنترنت افتراضيًا | قاموس وقواعد صوتية محلية دائمًا |
-| محرّر النصوص | يستخدم خدمة يملي افتراضيًا | يعمل دون اتصال افتراضيًا |
+| مصدر الاقتراحات داخل التطبيقات | قاموس محلي مع اقتراحات اختيارية عبر الإنترنت | قاموس وقواعد صوتية محلية دائمًا |
+| محرّر النصوص | يعمل دون اتصال افتراضيًا | يعمل دون اتصال افتراضيًا |
 
-اختر **Blood** إذا أردت تنزيلًا صغيرًا وتحويلًا محليًا داخل التطبيقات. اختر **Python** إذا أردت اقتراحات من الإنترنت أثناء الكتابة المباشرة. [اطّلع على مقارنة الحجم والسرعة ونتائج الاختبارات بالإنجليزية](benchmarks/README.md).
+تعمل النسختان دون اتصال عند التثبيت لأول مرة. تحتفظ الترقية بخيار الخدمة المحفوظ سابقًا. اختر **Blood** إذا أردت تنزيلًا صغيرًا وتحويلًا محليًا داخل التطبيقات. اختر **Python** إذا أردت اقتراحات من الإنترنت أثناء الكتابة المباشرة. [اطّلع على مقارنة الحجم والسرعة ونتائج الاختبارات بالإنجليزية](benchmarks/README.md).
 
 ## التشغيل لأول مرة
 
@@ -85,7 +84,7 @@ python yamli_app.py
 
 لإنشاء حزمة ويندوز لنسخة Python، ثبّت `pyinstaller==6.22.3` ثم شغّل `python build.py`. ستجد الحزمة في `dist\YamliEverywhere\`.
 
-لتشغيل [اختبارات Python](tests/test_core.py)، استخدم `python -m unittest discover -s tests -v`. يغيّر اختبار الحافظة محتواها الحالي.
+لتشغيل [اختبارات Python](tests/test_core.py)، استخدم `python -m unittest discover -s tests -v`. لا يُشغّل اختبار الحافظة إلا إذا ضبطت `YAMLI_TEST_CLIPBOARD=1`، لأنه يستبدل محتواها.
 
 ### نسخة Blood
 

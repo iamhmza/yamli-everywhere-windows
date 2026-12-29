@@ -75,6 +75,7 @@ SINGLE_CHAR_RULES = {
 
 # High-frequency dictionary for zero-network instantaneous lookups
 COMMON_ARABIZI = {
+    "8alb": ["قلب"],
     "salam": ["سلام", "سلم", "سالم"],
     "salaam": ["سلام", "سالم"],
     "mar7aba": ["مرحبا", "مرحبة", "مرهبا"],
@@ -154,7 +155,8 @@ COMMON_ARABIZI = {
 }
 
 _TOKEN_REGEX = re.compile(
-    r"(https?://[^\s<]+|\b\d+\b|[a-zA-Z][a-zA-Z0-9'’]*|[0-9]+[a-zA-Z][a-zA-Z0-9'’]*|\s+|[^\s\w]+)"
+    r"(?:https?://|www\.)[^\s<]+|(?<![\w.+-])[\w.+-]+@[\w.-]+|[a-z0-9][a-z0-9'’]*|\s+|.",
+    re.IGNORECASE | re.ASCII,
 )
 _TRANSLITERABLE_REGEX = re.compile(r"^([a-zA-Z][a-zA-Z0-9'’]*|[0-9]+[a-zA-Z][a-zA-Z0-9'’]*)$")
 
@@ -221,7 +223,7 @@ class YamliEngine:
             return time.monotonic() < self._offline_until
 
     def is_online(self) -> bool:
-        provider = config.get("preferred_provider", "yamli")
+        provider = config.get("preferred_provider", "offline")
         if provider == "offline":
             return False
         return not self._is_circuit_open()
@@ -235,7 +237,7 @@ class YamliEngine:
         if not w:
             return []
 
-        provider = config.get("preferred_provider", "yamli")
+        provider = config.get("preferred_provider", "offline")
         cached = self._cache_get(provider, w)
         if cached is not None:
             return cached
@@ -260,7 +262,7 @@ class YamliEngine:
         if not w:
             return []
 
-        provider = preferred_provider or config.get("preferred_provider", "yamli")
+        provider = preferred_provider or config.get("preferred_provider", "offline")
         cached = self._cache_get(provider, w)
         if cached is not None:
             return cached
@@ -301,7 +303,7 @@ class YamliEngine:
         Runs transliteration on a bounded thread pool so UI typing is never blocked.
         Calls callback(word, candidates) when complete.
         """
-        provider = preferred_provider or config.get("preferred_provider", "yamli")
+        provider = preferred_provider or config.get("preferred_provider", "offline")
         if provider == "offline":
             return
 
@@ -372,7 +374,7 @@ class YamliEngine:
         if not tokens:
             return text
 
-        provider = preferred_provider or config.get("preferred_provider", "yamli")
+        provider = preferred_provider or config.get("preferred_provider", "offline")
         unique_words = []
         seen = set()
         for token in tokens:

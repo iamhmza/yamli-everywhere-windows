@@ -30,7 +30,7 @@
       const cfg = await request('get_config');
       shortcut = cfg.toggle_hotkey;
       updateToggle(await request('enabled'));
-      return { ...cfg, version: '0.2.0 · Blood' };
+      return { ...cfg, version: '0.2.1 · Blood' };
     },
     transliterate_text: text => request('transliterate_text', { text }),
     copy_arabic: text => request('copy_arabic', { text }),
@@ -62,9 +62,7 @@
     document.querySelector('.chrome').addEventListener('mousedown', e => {
       if (!e.button && !e.target.closest('button')) request('drag');
     });
-    document.getElementById('btnClear').click();
-    input.placeholder = 'Type Arabizi here, e.g. mar7aba, kifak?';
-    document.getElementById('arabicOutput').setAttribute('aria-live', 'polite');
+    input.focus();
     window.dispatchEvent(new Event('pywebviewready'));
     if (location.search === '?smoke') {
       input.value = 'salam 3arab?';

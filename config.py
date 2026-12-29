@@ -14,7 +14,7 @@ from logging_utils import get_logger
 _logger = get_logger("config")
 
 APP_NAME = "Yamli Everywhere"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.2.1"
 
 CONFIG_FILE = Path(os.environ.get("APPDATA", str(Path.home()))) / "YamliEverywhere" / "config.json"
 
@@ -38,7 +38,7 @@ DEFAULT_CONFIG = {
     "clavier_font_size": 15,
     "overlay_font_size": 13,
     "show_overlay": True,
-    "preferred_provider": "yamli",  # "yamli" | "google" | "offline"
+    "preferred_provider": "offline",  # "yamli" | "google" | "offline"
     "max_candidates": 6,
     "excluded_processes": list(DEFAULT_EXCLUDED_PROCESSES),
 }
@@ -77,6 +77,8 @@ class Config:
                         saved = json.load(f)
                         if isinstance(saved, dict):
                             self.data.update(saved)
+                            if self.data["preferred_provider"] not in ("offline", "yamli", "google"):
+                                self.data["preferred_provider"] = "offline"
             except Exception as e:
                 _logger.warning("Error loading config: %s", e)
 

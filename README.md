@@ -1,6 +1,6 @@
 # Yamli Everywhere for Windows
 
-**English** · [العربية](README.ar.md) · [Windows downloads](https://github.com/iamhmza/yamli-everywhere-windows/releases/tag/windows-0.2.0)
+**English** · [العربية](README.ar.md) · [Windows downloads](https://github.com/iamhmza/yamli-everywhere-windows/releases/tag/windows-0.2.1)
 
 Type Arabic with Latin letters and numbers in Windows apps. Type `mar7aba` and press **Space** to insert **مرحبا**. For a whole sentence, open **Clavier Arabe** and type `salam, kifak?` to get **سلام، كيفك؟**.
 
@@ -10,14 +10,13 @@ Type Arabic with Latin letters and numbers in Windows apps. Type `mar7aba` and p
 
 | | Python · Original | Blood · Windows x64 |
 | --- | --- | --- |
-| Portable ZIP | [Download Python edition](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.0/YamliEverywhere-Windows.zip) | [Download Blood edition](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.0/YamliBlood-Windows-x64.zip) |
-| Download size | About 36.4 MB | About 341 KB |
+| Portable ZIP | [Download Python edition](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.1/YamliEverywhere-Windows.zip) | [Download Blood edition](https://github.com/iamhmza/yamli-everywhere-windows/releases/download/windows-0.2.1/YamliBlood-Windows-x64.zip) |
 | Run | `YamliEverywhere.exe` | `YamliBlood.exe` |
 | Inline typing at startup | On by default | Off until you press `Ctrl + Space` |
-| Inline suggestions | Local preview with online suggestions by default | Always local |
-| Clavier editor | Yamli online by default | Offline by default |
+| Inline suggestions | Local preview with optional online suggestions | Always local |
+| Clavier editor | Offline by default | Offline by default |
 
-Choose **Blood** for a small download and local inline typing. Choose **Python** for online suggestions as you type in other apps. See the [source size and offline speed comparison](benchmarks/README.md) for measurements and the benchmark method.
+Both editions start offline on fresh installs. Upgrading keeps your saved provider. Choose **Blood** for a small download and local inline typing. Choose **Python** for online suggestions as you type in other apps. See the [source size and offline speed comparison](benchmarks/README.md) for measurements and the benchmark method.
 
 ## First run
 
@@ -80,7 +79,7 @@ python -m pip install pyinstaller==6.22.3
 python build.py
 ```
 
-Run the [Python tests](tests/test_core.py) with `python -m unittest discover -s tests -v`. The clipboard test replaces the current clipboard contents.
+Run the [Python tests](tests/test_core.py) with `python -m unittest discover -s tests -v`. The clipboard test is skipped unless you set `YAMLI_TEST_CLIPBOARD=1` on a disposable desktop.
 
 ### Blood
 

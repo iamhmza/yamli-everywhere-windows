@@ -12,6 +12,9 @@ import sys
 
 from config import APP_VERSION
 
+# Keep website assets, design drafts and other local files out of the portable build.
+RUNTIME_ASSETS = ("app.ico", "clavier.html", "clavier.css", "clavier.js")
+
 
 def build(onefile: bool = False, installer: bool = False):
     current_dir = Path(__file__).parent.resolve()
@@ -32,7 +35,7 @@ def build(onefile: bool = False, installer: bool = False):
         "--collect-all=pynput",
         "--collect-all=PIL",
         "--collect-all=webview",
-        "--add-data=assets;assets",
+        *(f"--add-data=assets/{name};assets" for name in RUNTIME_ASSETS),
         str(main_script),
     ]
 
